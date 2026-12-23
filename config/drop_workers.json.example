@@ -1,0 +1,37 @@
+{
+  "workers": [
+    {
+      "id": "twitch-miner",
+      "name": "Twitch Drops Miner",
+      "platform": "twitch",
+      "image": "rangermix/twitch-drops-miner:latest",
+      "host_data_path": "/absolute/path/to/drop-workers/twitch",
+      "data_mount_path": "/app/data",
+      "internal_ui_port": 8080,
+      "environment": {
+        "TZ": "UTC"
+      },
+      "command": null,
+      "stop_timeout": 30,
+      "init": true,
+      "shm_size": "256m"
+    },
+    {
+      "id": "kick-miner",
+      "name": "Kick Drops Miner",
+      "platform": "kick",
+      "image": "ghcr.io/grubdrops/grubdrops:latest",
+      "host_data_path": "/absolute/path/to/drop-workers/kick",
+      "data_mount_path": "/data",
+      "internal_ui_port": 8080,
+      "environment": {
+        "GRUB_SECURE_COOKIES": "0",
+        "TZ": "UTC"
+      },
+      "command": null,
+      "stop_timeout": 30,
+      "init": true,
+      "shm_size": "256m"
+    }
+  ]
+}

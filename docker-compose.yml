@@ -1,0 +1,96 @@
+name: lootctl
+
+services:
+  socket-proxy:
+    image: tecnativa/docker-socket-proxy:latest
+    restart: unless-stopped
+    environment:
+      # Only the Docker API areas required by the control plane.
+      CONTAINERS: "1"
+      IMAGES: "1"
+      POST: "1"
+      NETWORKS: "1"
+      # Everything else stays denied by the proxy defaults (exec, volumes, system, ...).
+      AUTH: "0"
+      BUILD: "0"
+      COMMIT: "0"
+      CONFIGS: "0"
+      DISTRIBUTION: "0"
+      EVENTS: "0"
+      EXEC: "0"
+      INFO: "0"
+      PING: "0"
+      PLUGINS: "0"
+      SECRETS: "0"
+      SERVICES: "0"
+      SESSION: "0"
+      SWARM: "0"
+      SYSTEM: "0"
+      TASKS: "0"
+      VERSION: "0"
+      VOLUMES: "0"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - docker_proxy
+    security_opt:
+      - no-new-privileges:true
+
+  control-plane:
+    # Built from this folder, unless LOOTCTL_IMAGE names a published image to pull.
+    image: ${LOOTCTL_IMAGE:-lootctl}
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - socket-proxy
+    user: "${LOOTCTL_UID:-1000}:${LOOTCTL_GID:-1000}"
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777
+    cap_drop:
+      - ALL
+    # Every setting is optional; see .env.example.
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATA_DIR: /app/data
+      LOGS_DIR: /app/logs
+      FGC_ENV_FILE: /app/config/fgc.env
+      DROP_WORKERS_FILE: /app/config/drop_workers.json
+      LOOT_NET_NAME: loot_net
+      DOCKER_HOST: tcp://socket-proxy:2375
+      DOCKER_API_VERSION: "1.44"
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+      - ./config:/app/config:ro
+    ports:
+      - "127.0.0.1:8080:8080"
+    networks:
+      - loot_net
+      - docker_proxy
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/api/health', timeout=3)"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+networks:
+  loot_net:
+    name: loot_net
+    driver: bridge
+  docker_proxy:
+    name: lootctl_docker_proxy
+    driver: bridge
+    internal: true

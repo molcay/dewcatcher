@@ -1,0 +1,43 @@
+# Serves LootCTL at https://DOMAIN, with a certificate that renews itself.
+# "Opening LootCTL from anywhere" in README.md explains how to use it.
+
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${DOMAIN:?Set DOMAIN in .env} --to control-plane:8080
+    depends_on:
+      - control-plane
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - caddy_data:/data
+    networks:
+      - web
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    security_opt:
+      - no-new-privileges:true
+
+  control-plane:
+    environment:
+      AUTH_COOKIE_SECURE: "true"
+      PUBLIC_URL: https://${DOMAIN}
+      ALLOWED_HOSTS: ${DOMAIN},127.0.0.1,localhost
+      # Only Caddy may say who a visitor is, so sign-in limits apply to each visitor.
+      FORWARDED_ALLOW_IPS: 10.213.77.0/28
+    networks:
+      - web
+
+networks:
+  web:
+    ipam:
+      config:
+        - subnet: 10.213.77.0/28
+
+volumes:
+  caddy_data:

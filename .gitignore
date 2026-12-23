@@ -1,0 +1,32 @@
+# Local configuration and secrets
+.env
+config/fgc.env
+config/drop_workers.json
+config/secrets/
+
+# Runtime state
+data/*
+!data/.gitkeep
+logs/*
+!logs/runs/
+logs/runs/*
+!logs/runs/.gitkeep
+*.db
+*.db-shm
+*.db-wal
+
+# Python
+backend/.venv/
+backend/.pytest_cache/
+backend/.ruff_cache/
+__pycache__/
+*.py[cod]
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+
+# Editors / OS
+.DS_Store
+.idea/
+.vscode/
