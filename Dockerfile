@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # The built page is the same for every platform, so it needs no emulation.
-FROM --platform=$BUILDPLATFORM oven/bun:1.4.5-alpine AS frontend-build
+FROM --platform=$BUILDPLATFORM oven/bun:1.5.0-alpine AS frontend-build
 WORKDIR /src/frontend
 COPY frontend/package.json frontend/bun.lock ./
 RUN bun install --frozen-lockfile
@@ -18,7 +18,7 @@ COPY backend/pyproject.toml backend/uv.lock ./
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev
 COPY backend/app ./app
 
-FROM python:3.13-slim-bookworm AS runtime
+FROM python:3.15-slim-bookworm AS runtime
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     VIRTUAL_ENV=/app/.venv \
