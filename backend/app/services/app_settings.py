@@ -79,7 +79,7 @@ def _by_key(fields: tuple[SettingField, ...]) -> dict[str, SettingField]:
 NOTIFICATION_FIELDS = _by_key(
     (
         SettingField("notifications_enabled", "Send notifications", "bool", fallback=True),
-        SettingField("public_url", "LootCTL address", "url"),
+        SettingField("public_url", "Dewcatcher address", "url"),
         SettingField("ntfy_url", "ntfy server", "url", required=True),
         # Knowing a public ntfy topic is enough to read its messages.
         SettingField("ntfy_topic", "ntfy topic", "text", private=True),

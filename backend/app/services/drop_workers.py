@@ -31,7 +31,7 @@ _WORKER_COLUMNS = (
     "id, name, platform, container_id, status, desired_state, last_error, created_at, updated_at"
 )
 # Fingerprint of the options a container was created with.
-_CONFIG_LABEL = "lootctl.config_hash"
+_CONFIG_LABEL = "dewcatcher.config_hash"
 _WORKER_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
 _ENV_KEY_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 _BYTE_SIZE_RE = re.compile(r"^(\d+(?:\.\d+)?)\s*([kmgt]?)i?b?$", re.IGNORECASE)
@@ -433,7 +433,7 @@ class DropWorkerService:
             "data_mount_path": definition.data_mount_path,
             "extra_mounts": [BindMount(**mount.model_dump()) for mount in definition.extra_mounts],
             "ports": [PublishedPort(**port.model_dump()) for port in definition.ports],
-            "network": self._settings.loot_net_name,
+            "network": self._settings.dewcatcher_net_name,
             "tty": False,
             "init": definition.init,
             "shm_size": definition.shm_size,
@@ -447,7 +447,7 @@ class DropWorkerService:
 
     def _is_outdated(self, info: ContainerInfo, definition: DropWorkerDefinition) -> bool:
         """Whether one of our containers was created with different options."""
-        if info.labels.get("lootctl.managed") != "true":
+        if info.labels.get("dewcatcher.managed") != "true":
             return False
         return info.labels.get(_CONFIG_LABEL) != self._config_hash(definition)
 
@@ -514,10 +514,10 @@ class DropWorkerService:
                 info = None
             if info is None:
                 labels = {
-                    "lootctl.managed": "true",
-                    "lootctl.kind": "drop_worker",
-                    "lootctl.worker_id": worker_id,
-                    "lootctl.platform": definition.platform,
+                    "dewcatcher.managed": "true",
+                    "dewcatcher.kind": "drop_worker",
+                    "dewcatcher.worker_id": worker_id,
+                    "dewcatcher.platform": definition.platform,
                     _CONFIG_LABEL: self._config_hash(definition),
                 }
                 container_id = await asyncio.to_thread(

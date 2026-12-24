@@ -60,8 +60,8 @@ def test_notification_settings_validate_urls(tmp_path: Path) -> None:
     with pytest.raises(ValidationError, match="http"):
         make_settings(tmp_path, webhook_url="ftp://example.test/hook")
 
-    settings = make_settings(tmp_path, public_url="https://lootctl.example/")
-    assert settings.public_url == "https://lootctl.example"
+    settings = make_settings(tmp_path, public_url="https://dewcatcher.example/")
+    assert settings.public_url == "https://dewcatcher.example"
 
 
 async def test_notification_service_sends_all_channels_and_records_deliveries(
@@ -70,12 +70,12 @@ async def test_notification_service_sends_all_channels_and_records_deliveries(
     settings = make_settings(
         tmp_path,
         ntfy_url="https://ntfy.test",
-        ntfy_topic="lootctl-test",
+        ntfy_topic="dewcatcher-test",
         ntfy_token="ntfy-secret",
         discord_webhook_url="https://discord.test/api/webhooks/1/abc",
         webhook_url="https://hook.test/events",
         webhook_token="hook-secret",
-        public_url="https://lootctl.test",
+        public_url="https://dewcatcher.test",
     )
     settings.ensure_directories()
     db = Database(settings.db_path)
@@ -114,7 +114,7 @@ async def test_notification_service_sends_all_channels_and_records_deliveries(
         message="• Game A\n• Game B",
         store_id="steam",
         run_id="run-1",
-        link="https://lootctl.test/?view=claims&store=steam",
+        link="https://dewcatcher.test/?view=claims&store=steam",
     )
     assert [result.channel for result in results] == ["ntfy", "discord", "webhook"]
     assert all(result.status == "sent" and result.error is None for result in results)
@@ -125,31 +125,31 @@ async def test_notification_service_sends_all_channels_and_records_deliveries(
     assert ntfy.method == "POST"
     assert ntfy.headers["authorization"] == "Bearer ntfy-secret"
     assert _json_body(ntfy) == {
-        "topic": "lootctl-test",
+        "topic": "dewcatcher-test",
         "title": "Claimed 2 items — Steam",
         "message": "• Game A\n• Game B",
         "priority": 3,
-        "click": "https://lootctl.test/?view=claims&store=steam",
+        "click": "https://dewcatcher.test/?view=claims&store=steam",
     }
 
     discord = by_host["discord.test"]
     discord_body = _json_body(discord)
-    assert discord_body["username"] == "LootCTL"
+    assert discord_body["username"] == "Dewcatcher"
     assert discord_body["content"] == (
         "**Claimed 2 items — Steam**\n• Game A\n• Game B\n"
-        "https://lootctl.test/?view=claims&store=steam"
+        "https://dewcatcher.test/?view=claims&store=steam"
     )
 
     webhook = by_host["hook.test"]
     assert webhook.headers["authorization"] == "Bearer hook-secret"
-    assert webhook.headers["user-agent"] == "LootCTL"
+    assert webhook.headers["user-agent"] == "Dewcatcher"
     webhook_body = _json_body(webhook)
     assert webhook_body["event"] == "claims"
     assert webhook_body["title"] == "Claimed 2 items — Steam"
     assert webhook_body["message"] == "• Game A\n• Game B"
     assert webhook_body["store_id"] == "steam"
     assert webhook_body["run_id"] == "run-1"
-    assert webhook_body["link"] == "https://lootctl.test/?view=claims&store=steam"
+    assert webhook_body["link"] == "https://dewcatcher.test/?view=claims&store=steam"
     assert webhook_body["timestamp"].endswith("Z")
 
     deliveries = await service.list_deliveries()
@@ -167,7 +167,7 @@ async def test_notification_service_sends_all_channels_and_records_deliveries(
     assert [result.channel for result in test_results] == ["ntfy", "discord", "webhook"]
     test_deliveries = await service.list_deliveries(event="test")
     assert test_deliveries["total"] == 3
-    assert all(item["title"] == "LootCTL test notification" for item in test_deliveries["items"])
+    assert all(item["title"] == "Dewcatcher test notification" for item in test_deliveries["items"])
 
 
 async def test_notification_failure_is_isolated_and_recorded(tmp_path: Path) -> None:
@@ -301,7 +301,7 @@ async def test_runner_sends_claim_failure_and_auth_notifications(tmp_path: Path)
     settings = make_settings(
         tmp_path,
         webhook_url="https://hook.test/events",
-        public_url="https://lootctl.test",
+        public_url="https://dewcatcher.test",
     )
     requests: list[httpx.Request] = []
 
@@ -326,7 +326,7 @@ async def test_runner_sends_claim_failure_and_auth_notifications(tmp_path: Path)
         assert claim_payload["message"] == "• Game A\n• Game B"
         assert claim_payload["store_id"] == "steam"
         assert claim_payload["run_id"] == run_id
-        assert claim_payload["link"] == "https://lootctl.test/?view=claims&store=steam"
+        assert claim_payload["link"] == "https://dewcatcher.test/?view=claims&store=steam"
 
         async def claims_notified() -> bool:
             response = await client.get("/api/claimed-items", params={"run_id": run_id})
@@ -353,7 +353,7 @@ async def test_runner_sends_claim_failure_and_auth_notifications(tmp_path: Path)
         assert failed_payload["event"] == "run_failed"
         assert failed_payload["title"] == "Run failed — Steam"
         assert failed_payload["message"] == "ERROR    Fatal error during Steam flow"
-        assert failed_payload["link"] == f"https://lootctl.test/?view=runs&run={failed_run_id}"
+        assert failed_payload["link"] == f"https://dewcatcher.test/?view=runs&run={failed_run_id}"
 
         # Auth required notification only fires on the needs_auth transition.
         requests.clear()
@@ -367,7 +367,7 @@ async def test_runner_sends_claim_failure_and_auth_notifications(tmp_path: Path)
         auth_payload = _json_body(requests[0])
         assert auth_payload["event"] == "auth_required"
         assert auth_payload["title"] == "Login required — Steam"
-        assert auth_payload["link"] == "https://lootctl.test/?login=steam"
+        assert auth_payload["link"] == "https://dewcatcher.test/?login=steam"
 
         requests.clear()
         docker.log_chunks = [b"WARNING  [Steam] manual login needed\n"]

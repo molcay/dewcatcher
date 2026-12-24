@@ -35,7 +35,7 @@ class NotificationResult:
 
 
 class NotificationService:
-    """Deliver LootCTL events to ntfy, Discord, and/or a generic JSON webhook."""
+    """Deliver Dewcatcher events to ntfy, Discord, and/or a generic JSON webhook."""
 
     def __init__(
         self,
@@ -171,12 +171,12 @@ class NotificationService:
             raise NotificationConfigurationError("Notifications are disabled")
         if not self.configured_channels():
             raise NotificationConfigurationError("No notification channels are configured")
-        message = "LootCTL notifications are working."
+        message = "Dewcatcher notifications are working."
         if self._settings.public_url:
             message = f"{message} Open {self._settings.public_url}"
         return await self.notify(
             event="test",
-            title="LootCTL test notification",
+            title="Dewcatcher test notification",
             message=message,
             link=self._settings.public_url or None,
         )
@@ -309,7 +309,7 @@ class NotificationService:
             content = f"{content[:1947]}..."
         response = await client.post(
             self._settings.discord_webhook_url.get_secret_value(),
-            json={"username": "LootCTL", "content": content},
+            json={"username": "Dewcatcher", "content": content},
         )
         response.raise_for_status()
 
@@ -333,7 +333,7 @@ class NotificationService:
             "link": link,
             "timestamp": utc_now_iso(),
         }
-        headers = {"User-Agent": "LootCTL"}
+        headers = {"User-Agent": "Dewcatcher"}
         webhook_token = self._settings.webhook_token.get_secret_value()
         if webhook_token:
             headers["Authorization"] = f"Bearer {webhook_token}"

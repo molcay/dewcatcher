@@ -120,9 +120,9 @@ def test_settings_validate_auth_configuration(tmp_path: Path) -> None:
     disabled = make_settings(tmp_path)
     assert not disabled.auth_enabled
     assert disabled.allowed_hosts_list == ["*"]
-    hosts = make_settings(tmp_path, allowed_hosts=" loot.example, localhost ,loot.example ")
-    assert hosts.allowed_hosts_list == ["loot.example", "localhost"]
-    wildcard = make_settings(tmp_path, allowed_hosts="loot.example,*")
+    hosts = make_settings(tmp_path, allowed_hosts=" dew.example, localhost ,dew.example ")
+    assert hosts.allowed_hosts_list == ["dew.example", "localhost"]
+    wildcard = make_settings(tmp_path, allowed_hosts="dew.example,*")
     assert wildcard.allowed_hosts_list == ["*"]
 
 
@@ -268,7 +268,7 @@ async def test_auth_enabled_protects_api_docs_and_vnc_routes(tmp_path: Path) -> 
         assert (await client.get("/docs")).status_code == 200
         openapi = await client.get("/openapi.json")
         assert openapi.status_code == 200
-        assert openapi.json()["info"]["title"] == "LootCTL"
+        assert openapi.json()["info"]["title"] == "Dewcatcher"
         assert "/api/auth/login" in openapi.json()["paths"]
         assert (await client.get("/api/stores")).status_code == 200
 
@@ -601,8 +601,8 @@ async def test_hsts_header_is_added_for_https_requests(tmp_path: Path) -> None:
 
 
 async def test_trusted_host_middleware_rejects_unknown_hosts(tmp_path: Path) -> None:
-    settings = make_settings(tmp_path, allowed_hosts="loot.example,localhost")
-    async with auth_client(settings, base_url="http://loot.example") as (_, client, _):
+    settings = make_settings(tmp_path, allowed_hosts="dew.example,localhost")
+    async with auth_client(settings, base_url="http://dew.example") as (_, client, _):
         assert (await client.get("/api/health")).status_code == 200
         rejected = await client.get("/api/health", headers={"host": "evil.example"})
         assert rejected.status_code == 400
@@ -655,7 +655,7 @@ async def test_first_visit_creates_the_only_account(tmp_path: Path) -> None:
         ("http://localhost:8080", 200),
         ("http://192.168.1.5:8080", 200),
         ("http://nas.local:8080", 200),
-        ("https://loot.example.com", 403),
+        ("https://dewcatcher.example.com", 403),
         ("http://8.8.8.8:8080", 403),
         ("http://[2606:4700::1]:8080", 403),
     ],

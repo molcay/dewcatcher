@@ -24,8 +24,8 @@ ENV PYTHONUNBUFFERED=1 \
     VIRTUAL_ENV=/app/.venv \
     PATH="/app/.venv/bin:$PATH"
 
-RUN groupadd --gid 1000 lootctl \
-    && useradd --uid 1000 --gid 1000 --home-dir /app --shell /usr/sbin/nologin --no-create-home lootctl
+RUN groupadd --gid 1000 dewcatcher \
+    && useradd --uid 1000 --gid 1000 --home-dir /app --shell /usr/sbin/nologin --no-create-home dewcatcher
 
 WORKDIR /app
 

@@ -1,4 +1,4 @@
-"""Where LootCTL's own data folder is on the Docker host, for mounting parts of it."""
+"""Where Dewcatcher's own data folder is on the Docker host, for mounting parts of it."""
 
 from __future__ import annotations
 

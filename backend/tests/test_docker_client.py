@@ -52,10 +52,10 @@ class FakeContainer:
                 "StartedAt": "2026-01-02T03:04:05.123456789Z",
                 "FinishedAt": "0001-01-01T00:00:00Z",
             },
-            "Config": {"Labels": {"lootctl.managed": "true"}},
+            "Config": {"Labels": {"dewcatcher.managed": "true"}},
             "NetworkSettings": {
                 "Networks": {
-                    "loot_net": {"IPAddress": "172.30.0.5"},
+                    "dewcatcher_net": {"IPAddress": "172.30.0.5"},
                     "docker_proxy": {"IPAddress": "172.31.0.2"},
                 }
             },
@@ -254,7 +254,7 @@ def test_init_failure_defers_error_to_operations(monkeypatch: pytest.MonkeyPatch
     with pytest.raises(DockerError, match="initialization failed"):
         manager.ensure_image("example/image:latest")
     with pytest.raises(DockerError, match="initialization failed"):
-        manager.cleanup_managed_containers({"lootctl.managed": "true"})
+        manager.cleanup_managed_containers({"dewcatcher.managed": "true"})
 
 
 def test_ensure_image_lazily_pulls(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -316,24 +316,24 @@ def test_create_start_stream_wait_and_remove(monkeypatch: pytest.MonkeyPatch) ->
     main_client, stream_client = clients
 
     container_id = manager.create_container(
-        name="lootctl-fgc-run1",
+        name="dewcatcher-fgc-run1",
         image="example/image:latest",
         command=["python3", "main.py", "--once"],
         environment={"STORES": "steam"},
         host_data_path="/host/fgc-data",
-        network="loot_net",
-        labels={"lootctl.managed": "true"},
+        network="dewcatcher_net",
+        labels={"dewcatcher.managed": "true"},
     )
-    assert container_id == "lootctl-fgc-run1"
+    assert container_id == "dewcatcher-fgc-run1"
     create_call = main_client.containers.create_calls[0]
     assert create_call == {
         "image": "example/image:latest",
-        "name": "lootctl-fgc-run1",
+        "name": "dewcatcher-fgc-run1",
         "command": ["python3", "main.py", "--once"],
         "environment": {"STORES": "steam"},
         "volumes": {"/host/fgc-data": {"bind": "/fgc/data", "mode": "rw"}},
-        "network": "loot_net",
-        "labels": {"lootctl.managed": "true"},
+        "network": "dewcatcher_net",
+        "labels": {"dewcatcher.managed": "true"},
         "tty": True,
         "stdin_open": False,
     }
@@ -379,13 +379,13 @@ def test_create_container_optional_options(monkeypatch: pytest.MonkeyPatch) -> N
     main_client = clients[0]
 
     manager.create_container(
-        name="lootctl-drop-twitch",
+        name="dewcatcher-drop-twitch",
         image="worker:latest",
         command=None,
         environment={"TZ": "UTC"},
         host_data_path="/host/worker",
-        network="loot_net",
-        labels={"lootctl.kind": "drop_worker"},
+        network="dewcatcher_net",
+        labels={"dewcatcher.kind": "drop_worker"},
         data_mount_path="/data",
         tty=False,
         init=True,
@@ -400,7 +400,7 @@ def test_create_container_optional_options(monkeypatch: pytest.MonkeyPatch) -> N
     assert create_call["host_config"] == {
         "HostConfig": {
             "binds": ["/host/worker:/data:rw"],
-            "network_mode": "loot_net",
+            "network_mode": "dewcatcher_net",
             "init": True,
             "shm_size": 256 * 1024 * 1024,
         }
@@ -414,7 +414,7 @@ def test_create_container_optional_options(monkeypatch: pytest.MonkeyPatch) -> N
             command=["c"],
             environment={},
             host_data_path="/h",
-            network="loot_net",
+            network="dewcatcher_net",
             labels={},
             stop_timeout=10,
         )
@@ -423,12 +423,12 @@ def test_create_container_optional_options(monkeypatch: pytest.MonkeyPatch) -> N
 def test_create_container_run_as_drops_rights(monkeypatch: pytest.MonkeyPatch) -> None:
     clients = install_fake_docker(monkeypatch)
     DockerManager().create_container(
-        name="lootctl-miner",
+        name="dewcatcher-miner",
         image="miner:1",
         command=None,
         environment={},
         host_data_path="/host/miner",
-        network="loot_net",
+        network="dewcatcher_net",
         labels={},
         data_mount_path="/data",
         run_as="1000:1000",
@@ -437,7 +437,7 @@ def test_create_container_run_as_drops_rights(monkeypatch: pytest.MonkeyPatch) -
     assert create_call["user"] == "1000:1000"
     assert create_call["host_config"]["HostConfig"] == {
         "binds": ["/host/miner:/data:rw"],
-        "network_mode": "loot_net",
+        "network_mode": "dewcatcher_net",
         "read_only": True,
         "cap_drop": ["ALL"],
         "security_opt": ["no-new-privileges:true"],
@@ -464,13 +464,13 @@ def test_create_container_login_uses_low_level_api_for_stop_timeout(
     main_client = clients[0]
 
     container_id = manager.create_container(
-        name="lootctl-fgc-login-1",
+        name="dewcatcher-fgc-login-1",
         image="example/image:latest",
         command=["bash", "-c", "echo login"],
         environment={"VNC_PASSWORD": "secret"},
         host_data_path="/host/fgc-data",
-        network="loot_net",
-        labels={"lootctl.kind": "login"},
+        network="dewcatcher_net",
+        labels={"dewcatcher.kind": "login"},
         tty=True,
         stop_timeout=10,
     )
@@ -483,10 +483,10 @@ def test_create_container_login_uses_low_level_api_for_stop_timeout(
     assert create_call["host_config"] == {
         "HostConfig": {
             "binds": ["/host/fgc-data:/fgc/data:rw"],
-            "network_mode": "loot_net",
+            "network_mode": "dewcatcher_net",
         }
     }
-    assert create_call["networking_config"] == {"EndpointsConfig": {"loot_net": {}}}
+    assert create_call["networking_config"] == {"EndpointsConfig": {"dewcatcher_net": {}}}
 
 
 def test_stop_inspect_stats_and_probe(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -515,8 +515,8 @@ def test_stop_inspect_stats_and_probe(monkeypatch: pytest.MonkeyPatch) -> None:
     assert info.exit_code == 0
     assert info.started_at == "2026-01-02T03:04:05.123456789Z"
     assert info.finished_at is None
-    assert info.labels == {"lootctl.managed": "true"}
-    assert info.network_ips == {"loot_net": "172.30.0.5", "docker_proxy": "172.31.0.2"}
+    assert info.labels == {"dewcatcher.managed": "true"}
+    assert info.network_ips == {"dewcatcher_net": "172.30.0.5", "docker_proxy": "172.31.0.2"}
 
     assert manager.inspect_container("missing") is None
     main_client.containers.get_error = RuntimeError("daemon broken")
@@ -615,13 +615,15 @@ def test_cleanup_managed_containers_removes_all_and_continues_on_errors(
     last = FakeContainer("cid-4")
     main_client.containers.list_result = [first, missing, broken, last]
 
-    removed = manager.cleanup_managed_containers({"lootctl.managed": "true", "lootctl.kind": "fgc"})
+    removed = manager.cleanup_managed_containers(
+        {"dewcatcher.managed": "true", "dewcatcher.kind": "fgc"}
+    )
 
     assert removed == ["cid-1", "cid-4"]
     assert main_client.containers.list_calls == [
         {
             "all": True,
-            "filters": {"label": ["lootctl.managed=true", "lootctl.kind=fgc"]},
+            "filters": {"label": ["dewcatcher.managed=true", "dewcatcher.kind=fgc"]},
         }
     ]
     assert first.removed and last.removed
@@ -629,7 +631,7 @@ def test_cleanup_managed_containers_removes_all_and_continues_on_errors(
 
     main_client.containers.list_error = RuntimeError("proxy down")
     with pytest.raises(DockerError, match="Failed to list managed containers"):
-        manager.cleanup_managed_containers({"lootctl.managed": "true"})
+        manager.cleanup_managed_containers({"dewcatcher.managed": "true"})
 
 
 def test_create_container_adds_extra_mounts_and_ports(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -641,7 +643,7 @@ def test_create_container_adds_extra_mounts_and_ports(monkeypatch: pytest.Monkey
         environment={},
         host_data_path="/host/config",
         data_mount_path="/config",
-        network="loot_net",
+        network="dewcatcher_net",
         labels={},
         extra_mounts=[
             BindMount("/host/cache", "/cache"),

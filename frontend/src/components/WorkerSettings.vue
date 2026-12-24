@@ -40,7 +40,7 @@ onMounted(() => void load())
     <div v-if="settings && !settings.sections.length" class="panel empty-panel">
       <h2>No drop workers yet</h2>
       <p class="muted">
-        Add one to <code>config/drop_workers.json</code> and restart LootCTL. Its options will show
+        Add one to <code>config/drop_workers.json</code> and restart Dewcatcher. Its options will show
         up here.
       </p>
     </div>

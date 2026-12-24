@@ -25,6 +25,18 @@ def utc_after_iso(seconds: float) -> str:
     return utc_iso(datetime.now(UTC) + timedelta(seconds=seconds))
 
 
+def adopt_old_database(path: Path) -> None:
+    """Rename the database of an installation from when the project was called LootCTL."""
+    old = path.with_name("lootctl.db")
+    if path.exists() or not old.is_file():
+        return
+    # The main file goes last, so an interrupted move is finished by the next start.
+    for suffix in ("-wal", "-shm", ""):
+        source = old.with_name(old.name + suffix)
+        if source.exists():
+            source.rename(path.with_name(path.name + suffix))
+
+
 class Database:
     """Small aiosqlite wrapper with per-connection pragmas and SQL migrations."""
 

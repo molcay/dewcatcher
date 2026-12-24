@@ -1,5 +1,5 @@
-# Serves LootCTL at https://DOMAIN, with a certificate that renews itself.
-# "Opening LootCTL from anywhere" in README.md explains how to use it.
+# Serves Dewcatcher at https://DOMAIN, with a certificate that renews itself.
+# "Opening Dewcatcher from anywhere" in README.md explains how to use it.
 
 services:
   caddy:

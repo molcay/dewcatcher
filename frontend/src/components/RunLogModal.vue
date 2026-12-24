@@ -148,7 +148,7 @@ function downloadLogs(): void {
   const url = URL.createObjectURL(blob)
   const anchor = document.createElement('a')
   anchor.href = url
-  anchor.download = `lootctl-${props.runId}.log`
+  anchor.download = `dewcatcher-${props.runId}.log`
   anchor.click()
   URL.revokeObjectURL(url)
 }
@@ -157,7 +157,7 @@ function lineClass(line: string): string {
   if (line.includes('ERROR') || line.includes('failed') || line.includes('Traceback')) {
     return 'log-line error'
   }
-  if (line.startsWith('[lootctl]')) return 'log-line system'
+  if (line.startsWith('[dewcatcher]')) return 'log-line system'
   if (line.includes('Claimed') || line.includes('✓')) return 'log-line claim'
   return 'log-line'
 }

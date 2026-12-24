@@ -54,7 +54,7 @@ async def test_health_and_dev_root(harness: Harness) -> None:
 
     root = await harness.client.get("/")
     assert root.status_code == 200
-    assert root.json()["service"] == "LootCTL"
+    assert root.json()["service"] == "Dewcatcher"
     assert "not built" in root.json()["ui"]
 
 
@@ -361,9 +361,9 @@ async def test_startup_reconciliation_and_static_frontend(tmp_path: Path) -> Non
 
     static_dir = settings.static_dir
     static_dir.mkdir(parents=True, exist_ok=True)
-    (static_dir / "index.html").write_text("<!doctype html><title>LootCTL UI</title>", "utf-8")
+    (static_dir / "index.html").write_text("<!doctype html><title>Dewcatcher UI</title>", "utf-8")
     (static_dir / "assets").mkdir()
-    (static_dir / "assets" / "app.js").write_text("console.log('lootctl')", "utf-8")
+    (static_dir / "assets" / "app.js").write_text("console.log('dewcatcher')", "utf-8")
 
     fake_docker = FakeDocker()
     fake_docker.cleanup_returns = ["orphan"]
@@ -375,16 +375,16 @@ async def test_startup_reconciliation_and_static_frontend(tmp_path: Path) -> Non
             assert stale.json()["status"] == "failed"
             assert stale.json()["error"] == "Interrupted by control-plane restart"
             assert fake_docker.cleaned_labels == [
-                {"lootctl.managed": "true", "lootctl.kind": "fgc"},
-                {"lootctl.managed": "true", "lootctl.kind": "login"},
+                {"dewcatcher.managed": "true", "dewcatcher.kind": "fgc"},
+                {"dewcatcher.managed": "true", "dewcatcher.kind": "login"},
             ]
 
             root = await client.get("/")
             assert root.status_code == 200
-            assert "LootCTL UI" in root.text
+            assert "Dewcatcher UI" in root.text
             asset = await client.get("/assets/app.js")
             assert asset.status_code == 200
-            assert "lootctl" in asset.text
+            assert "dewcatcher" in asset.text
             health = await client.get("/api/health")
             assert health.status_code == 200
             assert health.json()["status"] == "ok"

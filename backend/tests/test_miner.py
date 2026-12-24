@@ -56,7 +56,7 @@ CLAIM = {
 
 
 class FakeGrub:
-    """Enough of GrubDrops to check how LootCTL signs in and passes things on."""
+    """Enough of GrubDrops to check how Dewcatcher signs in and passes things on."""
 
     def __init__(self) -> None:
         self.password: str | None = None
@@ -124,7 +124,7 @@ def grub() -> FakeGrub:
 async def miner(tmp_path: Path, grub: FakeGrub) -> AsyncIterator[Harness]:
     settings = make_settings(tmp_path)
     docker = FakeDocker()
-    docker.mount_sources["/app/data"] = "/srv/lootctl/data"
+    docker.mount_sources["/app/data"] = "/srv/dewcatcher/data"
     app = create_app(
         settings=settings,
         docker_backend=docker,
@@ -165,12 +165,12 @@ async def test_is_off_until_turned_on(miner: Harness) -> None:
 async def test_turning_on_creates_a_locked_down_container(miner: Harness, grub: FakeGrub) -> None:
     await turn_on(miner)
     (created,) = miner.docker.created
-    assert created["name"] == "lootctl-miner"
-    assert created["host_data_path"] == "/srv/lootctl/data/miner"
+    assert created["name"] == "dewcatcher-miner"
+    assert created["host_data_path"] == "/srv/dewcatcher/data/miner"
     assert created["data_mount_path"] == "/data"
     assert created["run_as"]
     assert created["ports"] == []
-    assert created["labels"]["lootctl.kind"] == "miner"
+    assert created["labels"]["dewcatcher.kind"] == "miner"
     assert (miner.settings.data_dir / "miner").is_dir()
 
     page = (await miner.client.get("/api/miner")).json()
@@ -217,7 +217,7 @@ async def test_turning_off_stops_it_for_good(miner: Harness) -> None:
     await turn_on(miner)
     assert (await miner.client.post("/api/miner/stop")).status_code == 204
     await miner.app.state.miner_monitor.check_miner()
-    info = miner.docker.inspect_container("lootctl-miner")
+    info = miner.docker.inspect_container("dewcatcher-miner")
     assert info is not None and not info.running
 
 

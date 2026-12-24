@@ -254,20 +254,20 @@ async def test_drop_worker_list_start_and_persistent_lifecycle(tmp_path: Path) -
         assert fake.started == [cid]
         assert len(fake.created) == 1
         created = fake.created[0]
-        assert created["name"] == "lootctl-drop-twitch-miner"
+        assert created["name"] == "dewcatcher-drop-twitch-miner"
         assert created["image"] == "rangermix/twitch-drops-miner:latest"
         assert created["command"] is None
         assert created["environment"] == {"TZ": "UTC", "ALLOWED_HOSTS": "example.com"}
         assert created["host_data_path"] == "/host/drop-workers/twitch"
         assert created["data_mount_path"] == "/app/data"
-        assert created["network"] == "loot_net"
+        assert created["network"] == "dewcatcher_net"
         labels = dict(created["labels"])
-        assert labels.pop("lootctl.config_hash")
+        assert labels.pop("dewcatcher.config_hash")
         assert labels == {
-            "lootctl.managed": "true",
-            "lootctl.kind": "drop_worker",
-            "lootctl.worker_id": "twitch-miner",
-            "lootctl.platform": "twitch",
+            "dewcatcher.managed": "true",
+            "dewcatcher.kind": "drop_worker",
+            "dewcatcher.worker_id": "twitch-miner",
+            "dewcatcher.platform": "twitch",
         }
         assert created["tty"] is False
         assert created["init"] is True
@@ -316,7 +316,7 @@ async def test_drop_worker_list_start_and_persistent_lifecycle(tmp_path: Path) -
         kick_started = await client.post("/api/drop-workers/kick-miner/start")
         assert kick_started.status_code == 200
         kick_created = fake.created[1]
-        assert kick_created["name"] == "lootctl-drop-kick-miner"
+        assert kick_created["name"] == "dewcatcher-drop-kick-miner"
         assert kick_created["command"] == ["python", "main.py"]
         assert kick_created["environment"] == {
             "GRUB_SECURE_COOKIES": "0",
@@ -326,7 +326,7 @@ async def test_drop_worker_list_start_and_persistent_lifecycle(tmp_path: Path) -
         assert kick_created["init"] is False
         assert kick_created["shm_size"] is None
         assert kick_created["stop_timeout"] == 20
-        assert kick_created["labels"]["lootctl.platform"] == "kick"
+        assert kick_created["labels"]["dewcatcher.platform"] == "kick"
 
         fetched = await client.get("/api/drop-workers/twitch-miner")
         assert fetched.status_code == 200
@@ -590,12 +590,12 @@ async def test_foreign_container_with_the_same_name_is_not_removed(tmp_path: Pat
     write_workers(settings, [twitch_worker()])
     fake = FakeDocker()
     foreign = fake.create_container(
-        name="lootctl-drop-twitch-miner",
+        name="dewcatcher-drop-twitch-miner",
         image="other",
         command=None,
         environment={},
         host_data_path="/host/other",
-        network="loot_net",
+        network="dewcatcher_net",
         labels={},
     )
     async with open_app(settings, docker=fake) as (_, client, _):

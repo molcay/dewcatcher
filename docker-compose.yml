@@ -1,4 +1,4 @@
-name: lootctl
+name: dewcatcher
 
 services:
   socket-proxy:
@@ -37,15 +37,15 @@ services:
       - no-new-privileges:true
 
   control-plane:
-    # Built from this folder, unless LOOTCTL_IMAGE names a published image to pull.
-    image: ${LOOTCTL_IMAGE:-lootctl}
+    # Built from this folder, unless DEWCATCHER_IMAGE names a published image to pull.
+    image: ${DEWCATCHER_IMAGE:-dewcatcher}
     build:
       context: .
       dockerfile: Dockerfile
     restart: unless-stopped
     depends_on:
       - socket-proxy
-    user: "${LOOTCTL_UID:-1000}:${LOOTCTL_GID:-1000}"
+    user: "${DEWCATCHER_UID:-1000}:${DEWCATCHER_GID:-1000}"
     init: true
     read_only: true
     tmpfs:
@@ -61,7 +61,7 @@ services:
       LOGS_DIR: /app/logs
       FGC_ENV_FILE: /app/config/fgc.env
       DROP_WORKERS_FILE: /app/config/drop_workers.json
-      LOOT_NET_NAME: loot_net
+      DEWCATCHER_NET_NAME: dewcatcher_net
       DOCKER_HOST: tcp://socket-proxy:2375
       DOCKER_API_VERSION: "1.44"
     volumes:
@@ -71,7 +71,7 @@ services:
     ports:
       - "127.0.0.1:8080:8080"
     networks:
-      - loot_net
+      - dewcatcher_net
       - docker_proxy
     security_opt:
       - no-new-privileges:true
@@ -87,10 +87,10 @@ services:
       start_period: 10s
 
 networks:
-  loot_net:
-    name: loot_net
+  dewcatcher_net:
+    name: dewcatcher_net
     driver: bridge
   docker_proxy:
-    name: lootctl_docker_proxy
+    name: dewcatcher_docker_proxy
     driver: bridge
     internal: true

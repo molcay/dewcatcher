@@ -1,4 +1,4 @@
-# Contributing to LootCTL
+# Contributing to Dewcatcher
 
 Bug reports, fixes and new ideas are welcome. For anything bigger than a small fix, please open an issue first, so nobody does work that doesn't fit.
 
@@ -7,7 +7,7 @@ Bug reports, fixes and new ideas are welcome. For anything bigger than a small f
 - **Pull requests:** keep each one to a single change, add a test for it, and make sure the checks below pass. GitHub runs the same ones.
 - **Never use real accounts in tests**, and never commit anything from `data/`, `.env` or `config/`.
 
-By contributing you agree that your work is published under the [AGPL-3.0](LICENSE), like the rest of LootCTL.
+By contributing you agree that your work is published under the [AGPL-3.0](LICENSE), like the rest of Dewcatcher.
 
 ## Layout
 

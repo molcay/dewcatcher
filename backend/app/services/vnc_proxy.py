@@ -139,11 +139,11 @@ class VncProxyService:
             raise VncTargetUnavailableError(
                 f"Login container for session '{session_id}' is not running"
             )
-        host = info.network_ips.get(self._settings.loot_net_name)
+        host = info.network_ips.get(self._settings.dewcatcher_net_name)
         if not host:
             raise VncTargetUnavailableError(
                 f"Login container for session '{session_id}' is not attached to "
-                f"'{self._settings.loot_net_name}'"
+                f"'{self._settings.dewcatcher_net_name}'"
             )
         uri_host = f"[{host}]" if ":" in host else host
         uri = f"ws://{uri_host}:{FGC_NOVNC_PORT}{UPSTREAM_WEBSOCKIFY_PATH}"

@@ -24,7 +24,7 @@ class ProfileLocks:
     """Keeps two browsers off the same FGC profile.
 
     Some stores share one profile (Fab uses Epic's), so locks are per profile, not per store.
-    LootCTL is intentionally single-instance: these locks are process-local.
+    Dewcatcher is intentionally single-instance: these locks are process-local.
     """
 
     def __init__(self) -> None:

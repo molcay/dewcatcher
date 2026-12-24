@@ -1,1 +1,1 @@
-"""LootCTL control plane application package."""
+"""Dewcatcher control plane application package."""

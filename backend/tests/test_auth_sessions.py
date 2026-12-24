@@ -90,25 +90,25 @@ async def test_login_session_creates_container_profile_env_and_holds_lock(
     assert harness.app.state.auth_sessions.reaper_running
 
     created = harness.docker.created[0]
-    assert created["name"] == f"lootctl-fgc-login-{session_id}"
+    assert created["name"] == f"dewcatcher-fgc-login-{session_id}"
     assert created["image"] == harness.settings.fgc_image
     assert created["host_data_path"] == harness.settings.host_fgc_data_path
     assert created["data_mount_path"] == "/fgc/data"
-    assert created["network"] == "loot_net"
+    assert created["network"] == "dewcatcher_net"
     assert created["tty"] is True
     assert created["init"] is False
     assert created["shm_size"] is None
     assert created["stop_timeout"] == 10
     assert created["labels"] == {
-        "lootctl.managed": "true",
-        "lootctl.kind": "login",
-        "lootctl.session_id": session_id,
-        "lootctl.store_id": "steam",
+        "dewcatcher.managed": "true",
+        "dewcatcher.kind": "login",
+        "dewcatcher.session_id": session_id,
+        "dewcatcher.store_id": "steam",
     }
 
     command = created["command"]
     assert command[0:2] == ["bash", "-c"]
-    assert command[3] == "lootctl-login"
+    assert command[3] == "dewcatcher-login"
     assert command[4] == "/fgc/data/browser/steam"
     assert command[5] == "https://store.steampowered.com/login/"
     script = command[2]
@@ -418,7 +418,7 @@ async def test_reconcile_on_startup_marks_login_sessions_failed_and_cleans_conta
             assert stale.json()["closed_at"] is not None
             done = await client.get("/api/auth-sessions/done-session")
             assert done.json()["status"] == "closed"
-            assert {"lootctl.managed": "true", "lootctl.kind": "login"} in (
+            assert {"dewcatcher.managed": "true", "dewcatcher.kind": "login"} in (
                 fake_docker.cleaned_labels
             )
 

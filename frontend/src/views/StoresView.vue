@@ -131,6 +131,10 @@ onMounted(() => {
         <p class="view-subtitle">
           Turn on the stores you use. They run one after another on the schedule below.
         </p>
+        <p class="view-subtitle">
+          Most stores don’t allow automated claiming. They could ban your account, and you could lose
+          the games in it.
+        </p>
       </div>
       <div class="heading-actions">
         <button class="button subtle" type="button" :disabled="refreshing" @click="load(true)">

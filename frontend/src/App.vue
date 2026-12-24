@@ -279,19 +279,19 @@ watch(
   () => activeView.value,
   (view) => {
     const item = navItems.find((candidate) => candidate.id === view)
-    document.title = item ? `${item.label} · LootCTL` : 'LootCTL'
+    document.title = item ? `${item.label} · Dewcatcher` : 'Dewcatcher'
   },
 )
 
 onMounted(() => {
   window.addEventListener('popstate', applyLocation)
-  window.addEventListener('lootctl:unauthorized', handleUnauthorized)
+  window.addEventListener('dewcatcher:unauthorized', handleUnauthorized)
   void initializeAuth()
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('popstate', applyLocation)
-  window.removeEventListener('lootctl:unauthorized', handleUnauthorized)
+  window.removeEventListener('dewcatcher:unauthorized', handleUnauthorized)
   stopHealthPolling()
 })
 </script>
@@ -299,14 +299,14 @@ onBeforeUnmount(() => {
 <template>
   <div v-if="authLoading" class="auth-screen">
     <section class="auth-card">
-      <p class="wordmark">LootCTL</p>
+      <p class="wordmark">Dewcatcher</p>
       <p class="muted">Loading…</p>
     </section>
   </div>
 
   <div v-else-if="!authStatus && authError" class="auth-screen">
     <section class="auth-card">
-      <p class="wordmark">LootCTL</p>
+      <p class="wordmark">Dewcatcher</p>
       <h1>Can’t reach the server</h1>
       <p class="auth-subtitle">{{ authError }}</p>
       <button class="button primary" type="button" @click="initializeAuth">Try again</button>
@@ -323,7 +323,7 @@ onBeforeUnmount(() => {
   <div v-else class="app-shell">
     <header class="site-header">
       <div class="site-header-inner">
-        <span class="wordmark">LootCTL</span>
+        <span class="wordmark">Dewcatcher</span>
         <nav class="site-nav" aria-label="Main navigation">
           <button
             v-for="item in visibleNavItems"
@@ -396,7 +396,7 @@ onBeforeUnmount(() => {
 
     <footer class="site-footer">
       <template v-if="health">
-        <span>LootCTL {{ health.version }}</span>
+        <span>Dewcatcher {{ health.version }}</span>
         <span>Server {{ health.status }}</span>
         <span>Database {{ health.database }}</span>
         <span>Scheduler {{ health.scheduler_running ? 'running' : 'off' }}</span>

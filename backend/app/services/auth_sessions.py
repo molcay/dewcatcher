@@ -35,7 +35,7 @@ CHROME="$(command -v google-chrome-stable \
   || command -v google-chrome \
   || command -v chromium || true)"
 if [ -z "$CHROME" ]; then
-  echo "LootCTL login: no Chrome/Chromium binary found" >&2
+  echo "Dewcatcher login: no Chrome/Chromium binary found" >&2
   exit 1
 fi
 "$CHROME" \
@@ -233,7 +233,7 @@ class AuthSessionService:
                 raise AuthSessionStartupError(
                     f"Login container exited before noVNC became ready{detail}"
                 )
-            ip_address = info.network_ips.get(self._settings.loot_net_name)
+            ip_address = info.network_ips.get(self._settings.dewcatcher_net_name)
             if info.running and ip_address:
                 ready = await asyncio.to_thread(
                     self._docker.probe_tcp,
@@ -299,7 +299,7 @@ class AuthSessionService:
                     "bash",
                     "-c",
                     _LOGIN_SCRIPT,
-                    "lootctl-login",
+                    "dewcatcher-login",
                     profile_dir,
                     store_def.login_url,
                 ]
@@ -308,10 +308,10 @@ class AuthSessionService:
 
                 container_name = login_container_name(self._settings, session_id)
                 labels = {
-                    "lootctl.managed": "true",
-                    "lootctl.kind": "login",
-                    "lootctl.session_id": session_id,
-                    "lootctl.store_id": store_id,
+                    "dewcatcher.managed": "true",
+                    "dewcatcher.kind": "login",
+                    "dewcatcher.session_id": session_id,
+                    "dewcatcher.store_id": store_id,
                 }
                 container_id = await asyncio.to_thread(
                     self._docker.create_container,
@@ -321,7 +321,7 @@ class AuthSessionService:
                     environment=env,
                     host_data_path=host_data_path,
                     data_mount_path="/fgc/data",
-                    network=self._settings.loot_net_name,
+                    network=self._settings.dewcatcher_net_name,
                     labels=labels,
                     tty=True,
                     stop_timeout=self._settings.auth_session_close_timeout_seconds,
@@ -614,7 +614,7 @@ class AuthSessionService:
             removed = await asyncio.wait_for(
                 asyncio.to_thread(
                     self._docker.cleanup_managed_containers,
-                    {"lootctl.managed": "true", "lootctl.kind": "login"},
+                    {"dewcatcher.managed": "true", "dewcatcher.kind": "login"},
                 ),
                 timeout=self._settings.docker_timeout_seconds + 10,
             )

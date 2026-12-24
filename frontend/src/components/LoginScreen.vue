@@ -17,6 +17,7 @@ const emit = defineEmits<{
 const username = ref('')
 const password = ref('')
 const repeated = ref('')
+const acceptsRisk = ref(false)
 const submitting = ref(false)
 const error = ref<string | null>(null)
 const usernameInput = ref<HTMLInputElement | null>(null)
@@ -34,6 +35,10 @@ async function submit(): Promise<void> {
   }
   if (props.setup && password.value !== repeated.value) {
     error.value = 'The two passwords aren’t the same.'
+    return
+  }
+  if (props.setup && !acceptsRisk.value) {
+    error.value = 'Tick the box to show that you understand the risk.'
     return
   }
   submitting.value = true
@@ -59,10 +64,10 @@ onMounted(focusUsername)
 <template>
   <main class="auth-screen">
     <section class="auth-card" aria-labelledby="sign-in-title">
-      <p class="wordmark">LootCTL</p>
+      <p class="wordmark">Dewcatcher</p>
       <h1 id="sign-in-title">{{ setup ? 'Welcome' : 'Sign in' }}</h1>
       <p v-if="setup" class="auth-subtitle">
-        Choose a username and password for LootCTL. You’ll need them to open it from now on.
+        Choose a username and password for Dewcatcher. You’ll need them to open it from now on.
       </p>
 
       <p v-if="notice" class="auth-notice" role="status">
@@ -108,6 +113,17 @@ onMounted(focusUsername)
             required
           />
         </label>
+
+        <div v-if="setup" class="auth-notice auth-risk">
+          <p>
+            Most stores, Twitch and Kick don’t allow automated claiming or watching. They could ban
+            your account, and you could lose it for good, with the games you paid for.
+          </p>
+          <label class="checkbox-label">
+            <input v-model="acceptsRisk" type="checkbox" :disabled="submitting" />
+            I understand and use Dewcatcher at my own risk
+          </label>
+        </div>
 
         <p v-if="error" class="error-banner" role="alert">
           <UiIcon name="alert" :size="16" />

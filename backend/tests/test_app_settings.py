@@ -207,11 +207,13 @@ async def test_run_notifications_use_saved_public_url(tmp_path: Path) -> None:
     docker.exit_code = 1
     settings = _auth_settings(tmp_path)
     async with _client(settings, requests, docker=docker) as client:
-        await client.patch(URL, json={"ntfy_topic": "topic", "public_url": "https://loot.test/"})
+        await client.patch(
+            URL, json={"ntfy_topic": "topic", "public_url": "https://dewcatcher.test/"}
+        )
         run_id = (await client.post("/api/stores/steam/run")).json()["id"]
         await wait_for_run(client, run_id)
         await wait_until(lambda: bool(requests))
-        assert json.loads(requests[0].content)["click"].startswith("https://loot.test/?")
+        assert json.loads(requests[0].content)["click"].startswith("https://dewcatcher.test/?")
 
 
 async def test_webhook_url_is_not_logged(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
@@ -438,7 +440,7 @@ async def test_worker_options_apply_on_restart_and_can_be_restored(tmp_path: Pat
         assert docker.created[-1]["environment"] == {"TZ": "Europe/Warsaw", "OTHER": "kept"}
         assert docker.created[-1]["stop_timeout"] == 60
 
-    # Saved values are read back after LootCTL restarts.
+    # Saved values are read back after Dewcatcher restarts.
     async with _client(settings, docker=docker) as client:
         assert (await client.get(action)).json()["restart_needed"] is False
         await client.patch(WORKERS_URL, json={WORKER_TZ: None, WORKER_STOP: None})

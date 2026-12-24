@@ -12,7 +12,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from app.api import api_router, vnc_router
 from app.config import Settings, get_settings
-from app.db import Database
+from app.db import Database, adopt_old_database
 from app.middleware import AuthMiddleware, RateLimitMiddleware, SecurityHeadersMiddleware
 from app.services.app_settings import (
     AppSettingsService,
@@ -70,6 +70,7 @@ def create_app(
         logging.getLogger("httpx").setLevel(logging.WARNING)
 
         app_settings.ensure_directories()
+        adopt_old_database(app_settings.db_path)
         db = Database(app_settings.db_path)
         await db.initialize()
         auth_service = AuthService(settings=app_settings, db=db)
@@ -187,7 +188,7 @@ def create_app(
                 _warn_on_loose_secret_permissions(Path(raw_secret_path), label)
         if app_settings.auth_enabled:
             if await auth_service.setup_needed():
-                logger.warning("No account yet: open LootCTL in a browser to create one")
+                logger.warning("No account yet: open Dewcatcher in a browser to create one")
             if (
                 app_settings.auth_password.get_secret_value()
                 and not app_settings.auth_password_hash.get_secret_value()
@@ -206,7 +207,7 @@ def create_app(
                 )
         else:
             logger.info(
-                "Sign-in is off (AUTH_ENABLED=false), so anyone who can open LootCTL controls it"
+                "Sign-in is off (AUTH_ENABLED=false), so anyone who can open Dewcatcher controls it"
             )
             if (
                 app_settings.auth_password.get_secret_value()

@@ -269,6 +269,17 @@ h2 {
   background: var(--warn-bg);
 }
 
+.auth-risk {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-bottom: 0;
+}
+
+.auth-risk .checkbox-label {
+  align-items: baseline;
+}
+
 /* Page furniture */
 
 .view-stack {

@@ -155,16 +155,16 @@ async def test_successful_run_writes_logs_parses_claims_and_cleans_up(
     assert len(ctx.docker.created) == 1
     created = ctx.docker.created[0]
     assert created["id"] == "cid-000001"
-    assert created["name"] == f"lootctl-fgc-{run_id}"
+    assert created["name"] == f"dewcatcher-fgc-{run_id}"
     assert created["image"] == ctx.settings.fgc_image
     assert created["command"] == ["python3", "main.py", "--once"]
     assert created["host_data_path"] == ctx.settings.host_fgc_data_path
-    assert created["network"] == "loot_net"
+    assert created["network"] == "dewcatcher_net"
     assert created["labels"] == {
-        "lootctl.managed": "true",
-        "lootctl.kind": "fgc",
-        "lootctl.run_id": run_id,
-        "lootctl.stores": "steam",
+        "dewcatcher.managed": "true",
+        "dewcatcher.kind": "fgc",
+        "dewcatcher.run_id": run_id,
+        "dewcatcher.stores": "steam",
     }
 
     env = created["environment"]
@@ -192,17 +192,17 @@ async def test_successful_run_writes_logs_parses_claims_and_cleans_up(
         (ctx.settings.runs_log_dir / f"{run_id}.log").read_text(encoding="utf-8").splitlines()
     )
     assert log_lines == [
-        f"[lootctl] Starting run {run_id} for steam",
-        f"[lootctl] Pulled image {ctx.settings.fgc_image}",
-        f"[lootctl] Creating container lootctl-fgc-{run_id}",
-        (f"[lootctl] Container lootctl-fgc-{run_id} started ({created['id'][:12]})"),
+        f"[dewcatcher] Starting run {run_id} for steam",
+        f"[dewcatcher] Pulled image {ctx.settings.fgc_image}",
+        f"[dewcatcher] Creating container dewcatcher-fgc-{run_id}",
+        (f"[dewcatcher] Container dewcatcher-fgc-{run_id} started ({created['id'][:12]})"),
         "✓ Claimed 'Café'!",
         "✓ Claimed 'Café'!",
         "'Game B': claimed.",
         "✓ [Fanatical] Claimed 'Game C', its Steam key is activated.",
-        "[lootctl] Container exited with code 0",
-        "[lootctl] Couldn't read FGC's claim history, using its log instead",
-        "[lootctl] Run finished with status succeeded",
+        "[dewcatcher] Container exited with code 0",
+        "[dewcatcher] Couldn't read FGC's claim history, using its log instead",
+        "[dewcatcher] Run finished with status succeeded",
     ]
 
     claims = await fetch_claims(ctx)
@@ -325,8 +325,8 @@ async def test_create_failure_marks_run_failed_and_releases_lock(ctx: RunnerCont
     assert not ctx.locks.is_locked("steam")
 
     log_text = (ctx.settings.runs_log_dir / f"{run['id']}.log").read_text(encoding="utf-8")
-    assert "[lootctl] ERROR: cannot create container" in log_text
-    assert "[lootctl] Run finished with status failed" in log_text
+    assert "[dewcatcher] ERROR: cannot create container" in log_text
+    assert "[dewcatcher] Run finished with status failed" in log_text
 
 
 async def test_image_pull_failure_marks_run_failed(ctx: RunnerContext) -> None:
@@ -394,7 +394,7 @@ async def test_reconcile_marks_interrupted_runs_and_cleans_managed_containers(
 
     assert interrupted == 2
     assert removed == ["orphan-container"]
-    assert ctx.docker.cleaned_labels == [{"lootctl.managed": "true", "lootctl.kind": "fgc"}]
+    assert ctx.docker.cleaned_labels == [{"dewcatcher.managed": "true", "dewcatcher.kind": "fgc"}]
     queued = await fetch_run(ctx, "run-queued")
     running = await fetch_run(ctx, "run-running")
     done = await fetch_run(ctx, "run-done")
@@ -489,7 +489,7 @@ async def test_one_container_at_a_time_and_results_per_store(ctx: RunnerContext)
     gate.set()
     await wait_until(lambda: not ctx.runner._jobs)
 
-    assert [c["labels"]["lootctl.run_id"] for c in ctx.docker.created] == [
+    assert [c["labels"]["dewcatcher.run_id"] for c in ctx.docker.created] == [
         first["id"],
         second["id"],
     ]

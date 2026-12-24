@@ -79,7 +79,7 @@ async def send_test_notification(
                 "channel": result.channel,
                 "store_id": None,
                 "run_id": None,
-                "title": "LootCTL test notification",
+                "title": "Dewcatcher test notification",
                 "message": "",
                 "status": result.status,
                 "error": result.error,

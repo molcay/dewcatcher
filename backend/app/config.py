@@ -189,7 +189,7 @@ class Settings(BaseSettings):
         env_ignore_empty=True,
     )
 
-    app_name: str = "LootCTL"
+    app_name: str = "Dewcatcher"
     version: str = "0.1.0"
 
     data_dir: Path = Path("data")
@@ -200,10 +200,10 @@ class Settings(BaseSettings):
 
     fgc_env_file: Path = Path("config/fgc.env")
     fgc_image: str = "ghcr.io/p-adamiec/free-games-claimer-remaster:latest"
-    fgc_container_prefix: str = "lootctl-fgc"
+    fgc_container_prefix: str = "dewcatcher-fgc"
     # Empty means a folder inside our own data folder.
     host_fgc_data_path: str = ""
-    loot_net_name: str = "loot_net"
+    dewcatcher_net_name: str = "dewcatcher_net"
     fgc_vnc_login_timeout: int = 15
     fgc_auto_update: bool = True
     run_timeout_minutes_per_store: float = Field(default=30.0, gt=0)
@@ -217,10 +217,10 @@ class Settings(BaseSettings):
     vnc_connect_timeout_seconds: float = Field(default=10.0, gt=0)
 
     drop_workers_file: Path = Path("config/drop_workers.json")
-    drop_worker_container_prefix: str = "lootctl-drop"
-    # Pinned on purpose: LootCTL uses the miner's API, which has no compatibility promise.
+    drop_worker_container_prefix: str = "dewcatcher-drop"
+    # Pinned on purpose: Dewcatcher uses the miner's API, which has no compatibility promise.
     miner_image: str = "ghcr.io/grubdrops/grubdrops:v2.6.0"
-    miner_container_name: str = "lootctl-miner"
+    miner_container_name: str = "dewcatcher-miner"
     # Turned on and off from the Miner page.
     miner_enabled: bool = False
 
@@ -369,7 +369,7 @@ class Settings(BaseSettings):
     def db_path(self) -> Path:
         if self.database_path is not None:
             return self.database_path
-        return self.data_dir / "lootctl.db"
+        return self.data_dir / "dewcatcher.db"
 
     @property
     def miner_password_path(self) -> Path:

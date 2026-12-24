@@ -100,7 +100,7 @@ async def set_up_account(
         )
     if not await auth.create_account(payload.username, payload.password):
         raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT, detail="LootCTL is already set up"
+            status_code=status.HTTP_409_CONFLICT, detail="Dewcatcher is already set up"
         )
     return await _start_session(auth, response, payload.username)
 

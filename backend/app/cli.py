@@ -29,7 +29,7 @@ def _reset_account() -> int:
             connection.execute("DELETE FROM operator_sessions")
     finally:
         connection.close()
-    print("Done. Open LootCTL right away to create a new account.")
+    print("Done. Open Dewcatcher right away to create a new account.")
     return 0
 
 

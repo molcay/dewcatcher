@@ -175,7 +175,7 @@ def test_fgc_folder_defaults_to_the_data_folder(tmp_path: Path) -> None:
     docker = FakeDocker()
     settings = make_settings(tmp_path, host_fgc_data_path="")
     assert host_fgc_folder(settings, docker) == str((tmp_path / "data" / "fgc").resolve())
-    docker.mount_sources["/app/data"] = "/srv/lootctl/data"
-    assert host_fgc_folder(settings, docker) == "/srv/lootctl/data/fgc"
+    docker.mount_sources["/app/data"] = "/srv/dewcatcher/data"
+    assert host_fgc_folder(settings, docker) == "/srv/dewcatcher/data/fgc"
     chosen = make_settings(tmp_path, host_fgc_data_path="/srv/games")
     assert host_fgc_folder(chosen, docker) == "/srv/games"

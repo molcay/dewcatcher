@@ -6,4 +6,4 @@ Say which version you use, what an attacker could do, and how to reproduce it. D
 
 Only the latest version gets fixes.
 
-LootCTL starts containers through a restricted Docker proxy, and keeps the logins of your stores in `data/`. Anyone who can use Docker on the server, or read that folder, can get at them. That's expected, and not a vulnerability by itself.
+Dewcatcher starts containers through a restricted Docker proxy, and keeps the logins of your stores in `data/`. Anyone who can use Docker on the server, or read that folder, can get at them. That's expected, and not a vulnerability by itself.

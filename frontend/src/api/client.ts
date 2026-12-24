@@ -259,7 +259,7 @@ type QueryValue = string | number | boolean | null | undefined
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
 const CSRF_HEADER_VALUE = '1'
-let csrfHeaderName = 'X-LootCTL-CSRF'
+let csrfHeaderName = 'X-Dewcatcher-CSRF'
 
 function withQuery(path: string, params?: Record<string, QueryValue>): string {
   if (!params) return path
@@ -322,7 +322,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
   if (!response.ok) {
     if (response.status === 401 && !path.startsWith('/api/auth/')) {
-      window.dispatchEvent(new Event('lootctl:unauthorized'))
+      window.dispatchEvent(new Event('dewcatcher:unauthorized'))
     }
     throw new ApiError(response.status, errorDetail(payload, response.status))
   }

@@ -16,9 +16,9 @@ from app.security import (
 )
 from app.services.rate_limit import SlidingWindowLimiter
 
-SESSION_COOKIE_NAME = "lootctl_session"
-CSRF_HEADER_NAME = "x-lootctl-csrf"
-CSRF_HEADER_DISPLAY = "X-LootCTL-CSRF"
+SESSION_COOKIE_NAME = "dewcatcher_session"
+CSRF_HEADER_NAME = "x-dewcatcher-csrf"
+CSRF_HEADER_DISPLAY = "X-Dewcatcher-CSRF"
 CSRF_HEADER_VALUE = "1"
 ACCOUNT_KEY = "account"
 

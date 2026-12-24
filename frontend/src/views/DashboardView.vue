@@ -105,7 +105,7 @@ const minerCard = computed(() => {
       status: 'Not working',
       className: 'status-failed',
       detail: page.error ?? '',
-      next: 'LootCTL keeps trying to start it.',
+      next: 'Dewcatcher keeps trying to start it.',
     }
   }
   const current = page.accounts.find((account) => account.current)?.current

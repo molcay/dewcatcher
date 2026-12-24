@@ -6,12 +6,12 @@ from pathlib import Path
 import aiosqlite
 import pytest
 
-from app.db import Database, utc_now_iso
+from app.db import Database, adopt_old_database, utc_now_iso
 from app.services.store_catalog import STORE_CATALOG
 
 
 async def test_initialize_creates_schema_wal_and_seeds(tmp_path: Path) -> None:
-    db = Database(tmp_path / "data" / "lootctl.db")
+    db = Database(tmp_path / "data" / "dewcatcher.db")
     await db.initialize()
 
     async with db.connect() as conn:
@@ -61,7 +61,7 @@ async def test_initialize_creates_schema_wal_and_seeds(tmp_path: Path) -> None:
 
 
 async def test_initialize_is_idempotent(tmp_path: Path) -> None:
-    db = Database(tmp_path / "lootctl.db")
+    db = Database(tmp_path / "dewcatcher.db")
     await db.initialize()
     await db.initialize()
 
@@ -75,7 +75,7 @@ async def test_initialize_is_idempotent(tmp_path: Path) -> None:
 
 
 async def test_foreign_keys_and_claimed_item_deduplication(tmp_path: Path) -> None:
-    db = Database(tmp_path / "lootctl.db")
+    db = Database(tmp_path / "dewcatcher.db")
     await db.initialize()
     now = utc_now_iso()
 
@@ -138,7 +138,7 @@ async def test_combined_runs_migration_keeps_history(
     source = Database(tmp_path / "unused.db").migrations_dir
     for path in sorted(source.glob("*.sql"))[:5]:
         shutil.copy(path, migrations)
-    db = Database(tmp_path / "lootctl.db")
+    db = Database(tmp_path / "dewcatcher.db")
     db.migrations_dir = migrations
     await db.initialize()
     now = utc_now_iso()
@@ -178,3 +178,36 @@ async def test_combined_runs_migration_keeps_history(
         await conn.execute("DELETE FROM runs")
         cursor = await conn.execute("SELECT run_id FROM claimed_items")
         assert (await cursor.fetchone())["run_id"] is None
+
+
+async def test_old_database_is_renamed_with_unwritten_changes(tmp_path: Path) -> None:
+    source = Database(tmp_path / "source" / "lootctl.db")
+    await source.initialize()
+    path = tmp_path / "data" / "dewcatcher.db"
+    path.parent.mkdir()
+    async with source.connect() as conn:
+        await conn.execute("UPDATE stores SET enabled = 1 WHERE id = 'gog'")
+        await conn.commit()
+        # Copied while open, as after a crash: the change is only in the -wal file.
+        for file in source.path.parent.iterdir():
+            shutil.copy(file, path.parent / file.name)
+    assert (path.parent / "lootctl.db-wal").stat().st_size > 0
+
+    adopt_old_database(path)
+
+    assert not list(path.parent.glob("lootctl.db*"))
+    async with Database(path).connect() as conn:
+        cursor = await conn.execute("SELECT enabled FROM stores WHERE id = 'gog'")
+        assert (await cursor.fetchone())["enabled"] == 1
+        await cursor.close()
+
+
+def test_old_database_never_replaces_the_current_one(tmp_path: Path) -> None:
+    path = tmp_path / "dewcatcher.db"
+    path.write_text("current")
+    (tmp_path / "lootctl.db").write_text("old")
+
+    adopt_old_database(path)
+
+    assert path.read_text() == "current"
+    assert (tmp_path / "lootctl.db").read_text() == "old"

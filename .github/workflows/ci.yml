@@ -50,9 +50,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Start LootCTL the way the README says
+      - name: Start Dewcatcher the way the README says
         run: |
-          printf 'LOOTCTL_UID=%s\nLOOTCTL_GID=%s\n' "$(id -u)" "$(id -g)" > .env
+          printf 'DEWCATCHER_UID=%s\nDEWCATCHER_GID=%s\n' "$(id -u)" "$(id -g)" > .env
           docker compose up -d --build --wait --wait-timeout 120
       - name: Check that it asks for an account
         run: curl -fsS http://127.0.0.1:8080/api/auth/status | grep '"setup_needed":true'

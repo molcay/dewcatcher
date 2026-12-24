@@ -170,7 +170,7 @@ onBeforeUnmount(() => {
             <p class="muted" role="status">Waiting for Twitch. This closes by itself.</p>
           </template>
           <template v-else>
-            <p>You get a short code to enter on Twitch. LootCTL never sees your password.</p>
+            <p>You get a short code to enter on Twitch. Dewcatcher never sees your password.</p>
             <button class="button primary" type="button" :disabled="busy" @click="getCode">
               {{ busy ? 'One moment…' : 'Get a code' }}
             </button>

@@ -43,7 +43,7 @@ async function save(): Promise<void> {
   <section v-if="!auth?.auth_enabled" class="panel empty-panel">
     <h2>Sign-in is off</h2>
     <p>
-      Anyone who can open this address controls LootCTL. To turn sign-in on, remove
+      Anyone who can open this address controls Dewcatcher. To turn sign-in on, remove
       <code>AUTH_ENABLED=false</code> from <code>.env</code> and run
       <code>docker compose up -d</code>. The next visit asks you to choose a password.
     </p>

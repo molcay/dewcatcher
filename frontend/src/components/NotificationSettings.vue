@@ -80,9 +80,9 @@ onMounted(() => void load())
         <SettingField
           v-model="draft.public_url"
           source=".env"
-          label="LootCTL address"
+          label="Dewcatcher address"
           hint="Used for the links inside each message."
-          placeholder="https://loot.example.com"
+          placeholder="https://dewcatcher.example.com"
           :setting="fields.public_url"
           :disabled="locked"
         />

@@ -54,7 +54,7 @@ onMounted(() => void load())
     <div v-if="loading" class="loading-row"><span class="spinner" /> Loading settings…</div>
     <div v-if="settings?.imported_file" class="callout">
       Your store accounts and options from <code>config/{{ settings.imported_file }}</code> were
-      imported and are now saved here. LootCTL no longer reads that file, so you can delete it.
+      imported and are now saved here. Dewcatcher no longer reads that file, so you can delete it.
     </div>
     <SettingsLocked v-if="settings && !settings.editable" />
     <form

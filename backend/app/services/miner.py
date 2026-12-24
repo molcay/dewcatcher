@@ -1,6 +1,6 @@
 """Runs GrubDrops, the Twitch and Kick drops miner, and talks to its web API.
 
-The miner has no published port. LootCTL is the only one that signs in to it.
+The miner has no published port. Dewcatcher is the only one that signs in to it.
 """
 
 from __future__ import annotations
@@ -25,7 +25,7 @@ from app.services.host_paths import host_data_folder
 logger = logging.getLogger(__name__)
 
 MINER_PORT = 8080
-_CONFIG_LABEL = "lootctl.config_hash"
+_CONFIG_LABEL = "dewcatcher.config_hash"
 _READY_TIMEOUT_SECONDS = 30.0
 _REQUEST_TIMEOUT_SECONDS = 30.0
 _MINER_DATA_PATH = "/data"
@@ -113,7 +113,7 @@ class MinerService:
                 "host_data_path": await asyncio.to_thread(
                     host_data_folder, self._base, self._docker, "miner"
                 ),
-                "network": self._base.loot_net_name,
+                "network": self._base.dewcatcher_net_name,
                 "run_as": f"{os.getuid()}:{os.getgid()}",
             }
             config_hash = hashlib.sha256(json.dumps(options, sort_keys=True).encode()).hexdigest()
@@ -133,8 +133,8 @@ class MinerService:
                         data_mount_path=_MINER_DATA_PATH,
                         tty=False,
                         labels={
-                            "lootctl.managed": "true",
-                            "lootctl.kind": "miner",
+                            "dewcatcher.managed": "true",
+                            "dewcatcher.kind": "miner",
                             _CONFIG_LABEL: config_hash,
                         },
                         **options,
@@ -177,7 +177,7 @@ class MinerService:
         if not self.enabled:
             raise MinerUnavailableError("The miner is off")
         info = await self._inspect()
-        ip_address = info.network_ips.get(self._base.loot_net_name) if info else None
+        ip_address = info.network_ips.get(self._base.dewcatcher_net_name) if info else None
         if info is None or not info.running or not ip_address:
             raise MinerUnavailableError("The miner isn't running")
         base_url = httpx.URL(f"http://{ip_address}:{MINER_PORT}")
@@ -250,7 +250,7 @@ class MinerService:
         except httpx.HTTPError as exc:
             raise MinerUnavailableError("The miner doesn't answer") from exc
         except (ValueError, KeyError, TypeError) as exc:
-            raise MinerError("The miner gave an answer LootCTL doesn't understand") from exc
+            raise MinerError("The miner gave an answer Dewcatcher doesn't understand") from exc
 
     # What the page shows
 
@@ -287,7 +287,7 @@ class MinerService:
         except (KeyError, TypeError) as exc:
             logger.warning("Unexpected answer from the miner: %r", exc)
             page.update(
-                status="failed", error="The miner gave an answer LootCTL doesn't understand"
+                status="failed", error="The miner gave an answer Dewcatcher doesn't understand"
             )
         return page
 

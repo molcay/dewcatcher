@@ -9,7 +9,7 @@ DAY = 86400
 
 
 async def test_deletes_old_history_but_keeps_claims_and_active_runs(tmp_path: Path) -> None:
-    db = Database(tmp_path / "lootctl.db")
+    db = Database(tmp_path / "dewcatcher.db")
     await db.initialize()
     old, recent = utc_after_iso(-100 * DAY), utc_after_iso(-10 * DAY)
     runs = [("old", "succeeded", old), ("old-active", "running", old), ("new", "failed", recent)]
@@ -44,7 +44,7 @@ async def test_deletes_old_history_but_keeps_claims_and_active_runs(tmp_path: Pa
         assert (await cursor.fetchone())[0] == 2
         cursor = await conn.execute("SELECT title, run_id FROM claimed_items")
         assert tuple(await cursor.fetchone()) == ("Game A", None)
-    assert sorted(path.name for path in tmp_path.glob("*.*") if "lootctl" not in path.name) == [
+    assert sorted(path.name for path in tmp_path.glob("*.*") if "dewcatcher" not in path.name) == [
         "new.log",
         "notes.txt",
         "old-active.log",

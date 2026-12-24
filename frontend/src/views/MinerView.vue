@@ -200,7 +200,8 @@ onBeforeUnmount(() => {
         and the games you want. If another miner uses the same accounts, stop that one first.
       </p>
       <p class="muted">
-        Automated watching is against the rules of Twitch and Kick, and could get an account banned.
+        Automated watching is against the rules of Twitch and Kick. They could ban your account, and
+        you could lose it for good.
       </p>
       <div class="chip-row">
         <button

@@ -100,7 +100,7 @@ class MinerMonitor:
         if last_seen == newest:
             return
         await self._save_last_seen(newest)
-        # Skip what happened before LootCTL first looked, or before the data was replaced.
+        # Skip what happened before Dewcatcher first looked, or before the data was replaced.
         if last_seen is None or newest < last_seen:
             return
         new = [item for item in reversed(items) if item["id"] > last_seen]

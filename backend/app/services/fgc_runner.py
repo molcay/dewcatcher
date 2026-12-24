@@ -215,7 +215,7 @@ class FgcRunner:
             await asyncio.gather(task, cancelled, return_exceptions=True)
 
     async def _record_claims(self, job: _Job, claims: Sequence[FgcClaim], *, since: str) -> None:
-        """Store claims LootCTL doesn't know yet. Older ones are imported without a run."""
+        """Store claims Dewcatcher doesn't know yet. Older ones are imported without a run."""
         async with self._db.connect() as conn:
             for claim in claims:
                 if claim.store_id not in STORE_BY_ID:
@@ -258,7 +258,7 @@ class FgcRunner:
         except (DockerError, FgcHistoryError) as exc:
             logger.warning("Run %s: %s", job.run_id, exc)
             if parser.claims:
-                emit("[lootctl] Couldn't read FGC's claim history, using its log instead")
+                emit("[dewcatcher] Couldn't read FGC's claim history, using its log instead")
             now = utc_now_iso()
             claims = [FgcClaim(store_id, title, now, now) for store_id, title in parser.claims]
         await self._record_claims(job, claims, since=since_iso)
@@ -335,13 +335,13 @@ class FgcRunner:
             try:
                 replaced = await asyncio.to_thread(self._docker.update_image, image)
                 if replaced:
-                    emit(f"[lootctl] Updated {image}")
+                    emit(f"[dewcatcher] Updated {image}")
                 return replaced
             except DockerError as exc:
                 logger.warning("%s", exc)
-                emit("[lootctl] Couldn't check for a newer FGC, using the one already here")
+                emit("[dewcatcher] Couldn't check for a newer FGC, using the one already here")
         if await asyncio.to_thread(self._docker.ensure_image, image):
-            emit(f"[lootctl] Pulled image {image}")
+            emit(f"[dewcatcher] Pulled image {image}")
         return None
 
     async def _stream_container_output(
@@ -430,12 +430,12 @@ class FgcRunner:
 
             waiting_for = [store for store in job.store_ids if self._locks.is_locked(store)]
             if waiting_for:
-                emit(f"[lootctl] Waiting for an open login to finish: {_names(waiting_for)}")
+                emit(f"[dewcatcher] Waiting for an open login to finish: {_names(waiting_for)}")
             await self._unless_cancelled(job, self._locks.acquire_all(job.store_ids))
             locked = True
             job.started = True
             await self._set_run(run_id, status="running", started_at=utc_now_iso())
-            emit(f"[lootctl] Starting run {run_id} for {store_list}")
+            emit(f"[dewcatcher] Starting run {run_id} for {store_list}")
 
             host_data_path = await asyncio.to_thread(host_fgc_folder, self._settings, self._docker)
             run_env = build_fgc_run_env(
@@ -447,7 +447,7 @@ class FgcRunner:
             replaced_image = await self._unless_cancelled(job, self._update_image(job, emit))
 
             container_name = f"{self._settings.fgc_container_prefix}-{run_id}"
-            emit(f"[lootctl] Creating container {container_name}")
+            emit(f"[dewcatcher] Creating container {container_name}")
             container_id = await asyncio.to_thread(
                 self._docker.create_container,
                 name=container_name,
@@ -455,21 +455,21 @@ class FgcRunner:
                 command=["python3", "main.py", "--once"],
                 environment=run_env,
                 host_data_path=host_data_path,
-                network=self._settings.loot_net_name,
+                network=self._settings.dewcatcher_net_name,
                 labels={
-                    "lootctl.managed": "true",
-                    "lootctl.kind": "fgc",
-                    "lootctl.run_id": run_id,
-                    "lootctl.stores": ",".join(job.store_ids),
+                    "dewcatcher.managed": "true",
+                    "dewcatcher.kind": "fgc",
+                    "dewcatcher.run_id": run_id,
+                    "dewcatcher.stores": ",".join(job.store_ids),
                 },
             )
             await self._set_run(run_id, container_id=container_id)
             container_started = datetime.now(UTC)
             await asyncio.to_thread(self._docker.start_container, container_id)
-            emit(f"[lootctl] Container {container_name} started ({container_id[:12]})")
+            emit(f"[dewcatcher] Container {container_name} started ({container_id[:12]})")
 
             result.exit_code = await self._follow_container(job, container_id, parser, emit)
-            emit(f"[lootctl] Container exited with code {result.exit_code}")
+            emit(f"[dewcatcher] Container exited with code {result.exit_code}")
             if result.exit_code == 0:
                 result.status = "succeeded"
             else:
@@ -477,14 +477,14 @@ class FgcRunner:
         except asyncio.CancelledError:
             interrupted = True
             result.error = "Run interrupted by control-plane shutdown"
-            emit(f"[lootctl] ERROR: {result.error}")
+            emit(f"[dewcatcher] ERROR: {result.error}")
         except _RunCancelled:
             result.status = "cancelled"
-            emit("[lootctl] Cancelled")
+            emit("[dewcatcher] Cancelled")
         except Exception as exc:
             result.error = str(exc) or exc.__class__.__name__
             logger.exception("FGC run %s failed", run_id)
-            emit(f"[lootctl] ERROR: {result.error}")
+            emit(f"[dewcatcher] ERROR: {result.error}")
 
         statuses: dict[str, str] = {}
         newly_flagged: list[str] = []
@@ -512,7 +512,7 @@ class FgcRunner:
                 finalized = True
             except Exception:
                 logger.exception("Failed to finalize run %s", run_id)
-            emit(f"[lootctl] Run finished with status {result.status}")
+            emit(f"[dewcatcher] Run finished with status {result.status}")
             if log_file is not None:
                 try:
                     os.fsync(log_file.fileno())
@@ -551,7 +551,7 @@ class FgcRunner:
             # Shielded, so the last lines are still read while the container shuts down.
             return await self._unless_cancelled(job, _wait_for(output), timeout=minutes * 60)
         except (_RunCancelled, TimeoutError) as exc:
-            emit("[lootctl] Stopping the container")
+            emit("[dewcatcher] Stopping the container")
             await asyncio.to_thread(
                 self._docker.stop_container, container_id, _STOP_TIMEOUT_SECONDS
             )
@@ -633,7 +633,7 @@ class FgcRunner:
             await send(
                 "auth_required",
                 f"Login required — {names}",
-                f"Sign in again so LootCTL can keep claiming games: {names}.",
+                f"Sign in again so Dewcatcher can keep claiming games: {names}.",
                 newly_flagged,
                 f"/?login={newly_flagged[0]}" if len(newly_flagged) == 1 else "/?view=stores",
             )
@@ -647,7 +647,7 @@ class FgcRunner:
                 return await asyncio.wait_for(
                     asyncio.to_thread(
                         self._docker.cleanup_managed_containers,
-                        {"lootctl.managed": "true", "lootctl.kind": "fgc"},
+                        {"dewcatcher.managed": "true", "dewcatcher.kind": "fgc"},
                     ),
                     timeout=self._settings.docker_timeout_seconds + 5,
                 )
