@@ -195,7 +195,7 @@ class MinerService:
         try:
             client = await self._connect()
             return (await client.get("/healthz", timeout=5)).status_code == 200
-        except (MinerUnavailableError, DockerError, httpx.HTTPError):
+        except MinerUnavailableError, DockerError, httpx.HTTPError:
             return False
 
     def _password(self) -> str:

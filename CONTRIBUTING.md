@@ -40,7 +40,7 @@ By contributing you agree that your work is published under the [AGPL-3.0](LICEN
 
 ## Running the checks
 
-Prerequisites: `uv`, `bun`, Node.js 22.12+ (for the type checker), Docker 29+, and Python 3.13 (uv can provision it).
+Prerequisites: `uv`, `bun`, Node.js 22.12+ (for the type checker), Docker 29+, and Python 3.15 (uv can provision it).
 
 ```sh
 # Backend

@@ -191,7 +191,7 @@ class VncProxyService:
                     text = message.get("text")
                     if text is not None:
                         await upstream.send(text)
-            except (WebSocketDisconnect, ConnectionClosed, RuntimeError):
+            except WebSocketDisconnect, ConnectionClosed, RuntimeError:
                 return
 
         async def upstream_to_client() -> None:
@@ -202,7 +202,7 @@ class VncProxyService:
                         await websocket.send_bytes(message)
                     elif isinstance(message, str):
                         await websocket.send_text(message)
-            except (ConnectionClosed, WebSocketDisconnect, RuntimeError):
+            except ConnectionClosed, WebSocketDisconnect, RuntimeError:
                 return
 
         tasks = [

@@ -392,7 +392,7 @@ class AppSettingsService:
                     if cipher is None:
                         raise InvalidToken
                     value = cipher.decrypt(value.encode("ascii")).decode("utf-8")
-                except (InvalidToken, ValueError):
+                except InvalidToken, ValueError:
                     unreadable.add(field.key)
                     logger.error(
                         "Saved setting %s can't be decrypted and is ignored; enter it again",

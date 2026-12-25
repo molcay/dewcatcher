@@ -10,7 +10,8 @@ RUN bun install --frozen-lockfile
 COPY frontend/ ./
 RUN bun run build
 
-FROM ghcr.io/astral-sh/uv:python3.13-bookworm-slim AS backend-build
+FROM python:3.15-slim-bookworm AS backend-build
+COPY --from=ghcr.io/astral-sh/uv:0.14.0 /uv /bin/uv
 # Use /app as the venv path so console-script shebangs remain valid in runtime.
 WORKDIR /app
 ENV UV_COMPILE_BYTECODE=1 \
@@ -20,7 +21,7 @@ COPY backend/pyproject.toml backend/uv.lock ./
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev
 COPY backend/app ./app
 
-FROM python:3.13-slim-bookworm AS runtime
+FROM python:3.15-slim-bookworm AS runtime
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     VIRTUAL_ENV=/app/.venv \

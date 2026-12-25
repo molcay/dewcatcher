@@ -116,7 +116,7 @@ def _parse_optional_int(value: Any) -> int | None:
         return None
     try:
         return int(value)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
 
 
@@ -431,7 +431,7 @@ class DockerManager:
         try:
             container = self._client_or_raise().containers.get(container_id)
             container.remove(force=True)
-        except (DockerError, NotFound):
+        except DockerError, NotFound:
             return
         except Exception as exc:
             raise DockerError(f"Failed to remove container {container_id}: {exc}") from exc

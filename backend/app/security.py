@@ -33,7 +33,7 @@ def _parse_password_hash(encoded: str) -> tuple[int, int, int, bytes, bytes] | N
         p = int(parts[3])
         salt = _b64decode(parts[4])
         digest = _b64decode(parts[5])
-    except (ValueError, binascii.Error):
+    except ValueError, binascii.Error:
         return None
     if n < 2**10 or n > 2**20 or n & (n - 1):
         return None
@@ -87,7 +87,7 @@ def verify_password(password: str, encoded: str) -> bool:
             maxmem=_SCRYPT_MAXMEM,
             dklen=len(expected),
         )
-    except (ValueError, MemoryError):
+    except ValueError, MemoryError:
         return False
     return hmac.compare_digest(actual, expected)
 
