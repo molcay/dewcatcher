@@ -23,7 +23,8 @@ _LOGIN_READY_POLL_SECONDS = 0.25
 
 # Command executed instead of `python3 main.py` under the default upstream entrypoint.
 # Chrome is launched directly against the store's persistent FGC browser profile and
-# shut down with SIGTERM so cookies are flushed before the container exits.
+# closed with SIGHUP, which saves its cookies first. On SIGTERM it drops the last 30 seconds
+# of them, which loses a login that was finished right before the window was closed.
 _LOGIN_SCRIPT = r"""
 set -euo pipefail
 PROFILE="$1"
@@ -53,7 +54,7 @@ fi
   "$URL" &
 CHROME_PID=$!
 flush_and_exit() {
-  kill -TERM "$CHROME_PID" 2>/dev/null || true
+  kill -HUP "$CHROME_PID" 2>/dev/null || true
   for _ in $(seq 1 18); do
     kill -0 "$CHROME_PID" 2>/dev/null || break
     sleep 0.5

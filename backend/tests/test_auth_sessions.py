@@ -113,7 +113,9 @@ async def test_login_session_creates_container_profile_env_and_holds_lock(
     assert command[5] == "https://store.steampowered.com/login/"
     script = command[2]
     assert "trap flush_and_exit TERM INT" in script
-    assert 'kill -TERM "$CHROME_PID"' in script
+    # SIGTERM would lose the newest cookies, and with them the login.
+    assert 'kill -HUP "$CHROME_PID"' in script
+    assert "kill -TERM" not in script
     assert 'rm -f "$PROFILE/SingletonLock"' in script
     assert '--user-data-dir="$PROFILE"' in script
 
