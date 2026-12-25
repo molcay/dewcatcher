@@ -1,7 +1,9 @@
 # syntax=docker/dockerfile:1
 
 # The built page is the same for every platform, so it needs no emulation.
-FROM --platform=$BUILDPLATFORM oven/bun:1.4.5-alpine AS frontend-build
+FROM --platform=$BUILDPLATFORM oven/bun:1.5.0-alpine AS frontend-build
+# The type checker for .vue files doesn't run on Bun.
+RUN apk add --no-cache nodejs
 WORKDIR /src/frontend
 COPY frontend/package.json frontend/bun.lock ./
 RUN bun install --frozen-lockfile
