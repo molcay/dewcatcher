@@ -445,6 +445,25 @@ def test_create_container_run_as_drops_rights(monkeypatch: pytest.MonkeyPatch) -
     }
 
 
+def test_create_container_passes_tmpfs_and_seccomp(monkeypatch: pytest.MonkeyPatch) -> None:
+    clients = install_fake_docker(monkeypatch)
+    DockerManager().create_container(
+        name="dewcatcher-daily-claimer",
+        image="daily:1",
+        command=None,
+        environment={},
+        host_data_path="/host/daily",
+        network="dewcatcher_net",
+        labels={},
+        run_as="1000:1000",
+        tmpfs={"/tmp": "size=1m"},
+        seccomp_profile="{}",
+    )
+    host_config = clients[0].api.create_calls[0]["host_config"]["HostConfig"]
+    assert host_config["tmpfs"] == {"/tmp": "size=1m"}
+    assert host_config["security_opt"] == ["no-new-privileges:true", "seccomp={}"]
+
+
 def test_mount_source(monkeypatch: pytest.MonkeyPatch) -> None:
     clients = install_fake_docker(monkeypatch)
     manager = DockerManager()

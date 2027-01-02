@@ -7,8 +7,6 @@ from __future__ import annotations
 
 import asyncio
 import base64
-import hashlib
-import json
 import logging
 import os
 import secrets
@@ -19,13 +17,13 @@ import httpx
 from app.config import Settings
 from app.db import utc_now_iso
 from app.services.app_settings import MINER_FIELDS, AppSettingsService
-from app.services.docker_client import ContainerInfo, DockerBackend, DockerError
+from app.services.docker_client import DockerBackend, DockerError
 from app.services.host_paths import host_data_folder
+from app.services.managed_container import ManagedContainer
 
 logger = logging.getLogger(__name__)
 
 MINER_PORT = 8080
-_CONFIG_LABEL = "dewcatcher.config_hash"
 _READY_TIMEOUT_SECONDS = 30.0
 _REQUEST_TIMEOUT_SECONDS = 30.0
 _MINER_DATA_PATH = "/data"
@@ -82,7 +80,13 @@ class MinerService:
         self._app_settings = app_settings
         self._docker = docker
         self._transport = transport
-        self._lock = asyncio.Lock()
+        self._container = ManagedContainer(
+            docker,
+            name=settings.miner_container_name,
+            kind="miner",
+            network=settings.dewcatcher_net_name,
+            stop_seconds=15,
+        )
         self._sign_in_lock = asyncio.Lock()
         self._client: httpx.AsyncClient | None = None
         self._csrf_token = ""
@@ -93,56 +97,24 @@ class MinerService:
 
     # Container
 
-    async def _inspect(self) -> ContainerInfo | None:
-        return await asyncio.to_thread(
-            self._docker.inspect_container, self._base.miner_container_name
-        )
+    async def _options(self) -> dict[str, Any]:
+        return {
+            "image": self._base.miner_image,
+            "environment": {
+                "GRUB_SECURE_COOKIES": "0",
+                "GRUB_UPDATE_CHECK": "0",
+                "TZ": self._app_settings.effective.scheduler_timezone,
+            },
+            "host_data_path": await asyncio.to_thread(
+                host_data_folder, self._base, self._docker, "miner"
+            ),
+            "data_mount_path": _MINER_DATA_PATH,
+            "run_as": f"{os.getuid()}:{os.getgid()}",
+        }
 
     async def ensure_running(self) -> None:
         """Create, replace, or start the container so it matches the current settings."""
-        async with self._lock:
-            if not self.enabled:
-                return
-            options: dict[str, Any] = {
-                "image": self._base.miner_image,
-                "environment": {
-                    "GRUB_SECURE_COOKIES": "0",
-                    "GRUB_UPDATE_CHECK": "0",
-                    "TZ": self._app_settings.effective.scheduler_timezone,
-                },
-                "host_data_path": await asyncio.to_thread(
-                    host_data_folder, self._base, self._docker, "miner"
-                ),
-                "network": self._base.dewcatcher_net_name,
-                "run_as": f"{os.getuid()}:{os.getgid()}",
-            }
-            config_hash = hashlib.sha256(json.dumps(options, sort_keys=True).encode()).hexdigest()
-            info = await self._inspect()
-            if info is not None and info.labels.get(_CONFIG_LABEL) != config_hash:
-                # Pull first, so a failed download leaves the old miner running.
-                await asyncio.to_thread(self._docker.ensure_image, options["image"])
-                await asyncio.to_thread(self._docker.stop_container, info.id, 15)
-                await asyncio.to_thread(self._docker.remove_container, info.id)
-                info = None
-            if info is None:
-                await asyncio.to_thread(self._docker.ensure_image, options["image"])
-                container_id = await asyncio.to_thread(
-                    lambda: self._docker.create_container(
-                        name=self._base.miner_container_name,
-                        command=None,
-                        data_mount_path=_MINER_DATA_PATH,
-                        tty=False,
-                        labels={
-                            "dewcatcher.managed": "true",
-                            "dewcatcher.kind": "miner",
-                            _CONFIG_LABEL: config_hash,
-                        },
-                        **options,
-                    )
-                )
-                await asyncio.to_thread(self._docker.start_container, container_id)
-            elif not info.running and info.status != "restarting":
-                await asyncio.to_thread(self._docker.start_container, info.id)
+        await self._container.ensure(lambda: self.enabled, self._options)
 
     async def start(self) -> None:
         await self._app_settings.update({"miner_enabled": True}, allowed=MINER_FIELDS)
@@ -155,11 +127,8 @@ class MinerService:
 
     async def stop(self) -> None:
         await self._app_settings.update({"miner_enabled": False}, allowed=MINER_FIELDS)
-        async with self._lock:
-            info = await self._inspect()
-            if info is not None:
-                await asyncio.to_thread(self._docker.stop_container, info.id, 15)
-            await self._close_client()
+        await self._container.stop()
+        await self._close_client()
 
     async def close(self) -> None:
         """Forget the connection. The miner itself keeps running."""
@@ -176,9 +145,8 @@ class MinerService:
     async def _connect(self) -> httpx.AsyncClient:
         if not self.enabled:
             raise MinerUnavailableError("The miner is off")
-        info = await self._inspect()
-        ip_address = info.network_ips.get(self._base.dewcatcher_net_name) if info else None
-        if info is None or not info.running or not ip_address:
+        ip_address = await self._container.address()
+        if not ip_address:
             raise MinerUnavailableError("The miner isn't running")
         base_url = httpx.URL(f"http://{ip_address}:{MINER_PORT}")
         if self._client is None or self._client.base_url != base_url:

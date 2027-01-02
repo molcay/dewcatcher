@@ -6,6 +6,7 @@ from app.api import (
     auth,
     auth_sessions,
     claimed_items,
+    daily_claims,
     drop_workers,
     health,
     miner,
@@ -27,6 +28,7 @@ api_router.include_router(claimed_items.router)
 api_router.include_router(auth_sessions.router)
 api_router.include_router(drop_workers.router)
 api_router.include_router(miner.router)
+api_router.include_router(daily_claims.router)
 api_router.include_router(notifications.router)
 api_router.include_router(settings.router)
 

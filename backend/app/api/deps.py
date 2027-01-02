@@ -9,6 +9,7 @@ from app.db import Database
 from app.services.app_settings import AppSettingsService
 from app.services.auth import AuthService
 from app.services.auth_sessions import AuthSessionService
+from app.services.daily_claimer import DailyClaimer
 from app.services.drop_workers import DropWorkerService
 from app.services.fgc_runner import FgcRunner
 from app.services.log_bus import LogBus
@@ -58,6 +59,10 @@ def get_miner(request: Request) -> MinerService:
     return request.app.state.miner
 
 
+def get_daily_claimer(request: Request) -> DailyClaimer:
+    return request.app.state.daily_claimer
+
+
 def get_vnc_proxy(request: Request) -> VncProxyService:
     return request.app.state.vnc_proxy
 
@@ -76,5 +81,6 @@ AuthDep = Annotated[AuthService, Depends(get_auth_service)]
 AppSettingsDep = Annotated[AppSettingsService, Depends(get_app_settings)]
 DropWorkersDep = Annotated[DropWorkerService, Depends(get_drop_workers)]
 MinerDep = Annotated[MinerService, Depends(get_miner)]
+DailyClaimerDep = Annotated[DailyClaimer, Depends(get_daily_claimer)]
 VncProxyDep = Annotated[VncProxyService, Depends(get_vnc_proxy)]
 NotifierDep = Annotated[NotificationService, Depends(get_notifier)]

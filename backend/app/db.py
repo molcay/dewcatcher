@@ -103,3 +103,27 @@ class Database:
             await cursor.close()
             if broken is not None:
                 raise RuntimeError(f"The database has a broken reference in table {broken[0]!r}")
+
+    async def read_state(self, key: str) -> str | None:
+        """Read a small value that Dewcatcher keeps for itself, next to the settings."""
+        async with self.connect() as conn:
+            cursor = await conn.execute("SELECT value FROM app_settings WHERE key = ?", (key,))
+            row = await cursor.fetchone()
+        return row["value"] if row is not None else None
+
+    async def save_state(self, key: str, value: str | None) -> None:
+        """Save such a value. ``None`` deletes it."""
+        async with self.connect() as conn:
+            if value is None:
+                await conn.execute("DELETE FROM app_settings WHERE key = ?", (key,))
+            else:
+                await conn.execute(
+                    """
+                    INSERT INTO app_settings (key, value, encrypted, updated_at)
+                    VALUES (?, ?, 0, ?)
+                    ON CONFLICT (key) DO UPDATE SET
+                        value = excluded.value, updated_at = excluded.updated_at
+                    """,
+                    (key, value, utc_now_iso()),
+                )
+            await conn.commit()

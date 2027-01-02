@@ -26,14 +26,28 @@ class StubRunner:
         return {"id": "stub-run"}
 
 
+class StubDailyClaimer:
+    def __init__(self) -> None:
+        self.starts = 0
+
+    def start_scheduled(self) -> None:
+        self.starts += 1
+
+
 async def test_one_schedule_runs_every_enabled_store(tmp_path: Path) -> None:
     settings = make_settings(tmp_path, scheduler_enabled=True, scheduler_timezone="Europe/Warsaw")
     settings.ensure_directories()
     db = Database(settings.db_path)
     await db.initialize()
     stub = StubRunner()
+    daily = StubDailyClaimer()
     current = settings
-    scheduler = SchedulerService(settings=lambda: current, db=db, runner=stub)  # type: ignore[arg-type]
+    scheduler = SchedulerService(
+        settings=lambda: current,
+        db=db,
+        runner=stub,  # type: ignore[arg-type]
+        daily_claimer=daily,  # type: ignore[arg-type]
+    )
     assert scheduler.next_run_at is None
 
     await scheduler.start()
@@ -43,6 +57,7 @@ async def test_one_schedule_runs_every_enabled_store(tmp_path: Path) -> None:
         assert str(scheduler.next_run_at.tzinfo) == "Europe/Warsaw"
 
         await scheduler._run_scheduled()
+        assert daily.starts == 1
         assert stub.calls == []
 
         await update_store(db, "gog", {"enabled": True})
@@ -71,6 +86,7 @@ async def test_disabled_scheduler_never_starts(tmp_path: Path) -> None:
         settings=lambda: settings,
         db=Database(settings.db_path),
         runner=StubRunner(),  # type: ignore[arg-type]
+        daily_claimer=StubDailyClaimer(),  # type: ignore[arg-type]
     )
     await scheduler.start()
     scheduler.sync()

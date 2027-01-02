@@ -19,6 +19,7 @@ NOTIFICATION_EVENTS = (
     "drops",
     "miner_login",
     "miner_down",
+    "daily_claims",
 )
 
 
@@ -309,7 +310,12 @@ class NotificationService:
             content = f"{content[:1947]}..."
         response = await client.post(
             self._settings.discord_webhook_url.get_secret_value(),
-            json={"username": "Dewcatcher", "content": content},
+            # A message can quote a website, which must not alert a whole server.
+            json={
+                "username": "Dewcatcher",
+                "content": content,
+                "allowed_mentions": {"parse": []},
+            },
         )
         response.raise_for_status()
 
@@ -384,6 +390,12 @@ class NotificationService:
         except Exception:
             logger.exception("Failed to record notification delivery")
             return None
+
+
+def shorten(lines: list[str], limit: int = 20) -> str:
+    """Join lines into one message, without letting a long list fill it."""
+    rest = len(lines) - limit
+    return "\n".join(lines[:limit] + ([f"…and {rest} more"] if rest > 0 else []))
 
 
 def _format_error(exc: Exception) -> str:

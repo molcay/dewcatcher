@@ -13,6 +13,7 @@ from websockets.exceptions import ConnectionClosed
 
 from app.config import FGC_NOVNC_PORT, Settings
 from app.db import Database, utc_now_iso
+from app.services.daily_claimer import DailyClaimer
 from app.services.docker_client import DockerBackend, DockerError
 
 logger = logging.getLogger(__name__)
@@ -64,13 +65,15 @@ async def _default_connect(
     *,
     subprotocols: list[str] | None = None,
     open_timeout: float = 10.0,
+    **options: Any,
 ) -> Any:
-    """Open a websocket to the login container's websockify endpoint."""
+    """Open a websocket to the container that shows the browser."""
     return await ws_connect(
         uri,
         subprotocols=subprotocols,
         open_timeout=open_timeout,
         max_size=None,
+        **options,
     )
 
 
@@ -231,15 +234,48 @@ class VncProxyService:
             await asyncio.gather(*tasks, return_exceptions=True)
 
     async def serve(self, websocket: WebSocket, session_id: str) -> None:
+        """Show a store's login container."""
+
+        async def open_upstream(subprotocols: list[str] | None) -> Any:
+            upstream, _ = await self.open_upstream(session_id, subprotocols=subprotocols)
+            return upstream
+
+        await self._serve(websocket, session_id, open_upstream)
+
+    async def serve_daily(
+        self, websocket: WebSocket, sign_in_id: str, daily_claimer: DailyClaimer
+    ) -> None:
+        """Show the sign-in browser of Daily Claimer."""
+
+        async def open_upstream(subprotocols: list[str] | None) -> Any:
+            try:
+                uri, options = await daily_claimer.screen(sign_in_id)
+                return await self._connector(
+                    uri,
+                    subprotocols=subprotocols,
+                    open_timeout=self._settings.vnc_connect_timeout_seconds,
+                    **options,
+                )
+            except Exception as exc:
+                # The details could contain the session, so only the type is kept.
+                raise VncUpstreamError(
+                    f"Could not connect to Daily Claimer: {type(exc).__name__}"
+                ) from exc
+
+        await self._serve(websocket, sign_in_id, open_upstream)
+
+    async def _serve(
+        self,
+        websocket: WebSocket,
+        session_id: str,
+        open_upstream: Callable[[list[str] | None], Awaitable[Any]],
+    ) -> None:
         requested = list(websocket.scope.get("subprotocols") or [])
         subprotocol = "binary" if "binary" in requested else None
         await websocket.accept(subprotocol=subprotocol)
         upstream_subprotocols = [subprotocol] if subprotocol is not None else None
         try:
-            upstream, target = await self.open_upstream(
-                session_id,
-                subprotocols=upstream_subprotocols,
-            )
+            upstream = await open_upstream(upstream_subprotocols)
         except VncProxyError as exc:
             logger.info("Rejected VNC websocket for session %s: %s", session_id, exc)
             await _safe_ws_close(
@@ -253,12 +289,7 @@ class VncProxyService:
             await _safe_ws_close(websocket, code=1011, reason="VNC proxy error")
             return
 
-        logger.debug(
-            "VNC websocket for session %s connected to %s:%s",
-            session_id,
-            target.host,
-            target.port,
-        )
+        logger.debug("VNC websocket for session %s connected", session_id)
         try:
             await self._bridge(websocket, upstream)
         finally:

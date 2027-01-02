@@ -224,6 +224,13 @@ class Settings(BaseSettings):
     # Turned on and off from the Miner page.
     miner_enabled: bool = False
 
+    # Runs Daily Claimer. Turned on and off from the Daily page.
+    daily_claimer_image: str = ""
+    daily_claimer_container_name: str = "dewcatcher-daily-claimer"
+    # An HTTP proxy for its browser, such as http://gluetun:8888. Nothing else uses it.
+    daily_claimer_proxy: str = ""
+    daily_claimer_enabled: bool = False
+
     notifications_enabled: bool = True
     ntfy_url: str = "https://ntfy.sh"
     ntfy_topic: str = ""
@@ -290,7 +297,7 @@ class Settings(BaseSettings):
     def validate_discord_webhook_url(cls, value: SecretStr) -> SecretStr:
         return SecretStr(_normalize_http_url(value.get_secret_value()))
 
-    @field_validator("ntfy_topic")
+    @field_validator("ntfy_topic", "daily_claimer_image", "daily_claimer_proxy")
     @classmethod
     def strip_optional_string(cls, value: str) -> str:
         return value.strip()
@@ -374,6 +381,10 @@ class Settings(BaseSettings):
     @property
     def miner_password_path(self) -> Path:
         return self.data_dir / "miner-password"
+
+    @property
+    def daily_claimer_account_path(self) -> Path:
+        return self.data_dir / "daily-claimer-account"
 
     @property
     def settings_key_path(self) -> Path:

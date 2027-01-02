@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import {
+  getDailyClaims,
   getMiner,
   getNotificationStatus,
   getSchedule,
@@ -13,6 +14,7 @@ import {
   startStoreLogin,
   type AuthSession,
   type ClaimedItem,
+  type DailyClaims,
   type DropWorker,
   type Miner,
   type NotificationStatus,
@@ -23,6 +25,7 @@ import {
 import UiIcon from '../components/UiIcon.vue'
 import { useToasts } from '../composables/useToasts'
 import { formatDateTime, formatRelative, humanize, statusLabel, summarizeStores } from '../lib/format'
+import { needsDailySignIn } from '../lib/daily'
 import { nextRunLabel } from '../lib/schedule'
 
 const props = defineProps<{
@@ -46,6 +49,7 @@ const workers = ref<DropWorker[]>([])
 const workerTotal = ref(0)
 const schedule = ref<Schedule | null>(null)
 const miner = ref<Miner | null>(null)
+const daily = ref<DailyClaims | null>(null)
 const activeSessions = ref<AuthSession[]>([])
 const notificationStatus = ref<NotificationStatus | null>(null)
 const loading = ref(true)
@@ -122,15 +126,58 @@ const minerCard = computed(() => {
     next,
   }
 })
+// Only shown once it is turned on, because it needs an image of its own.
+const dailyCard = computed(() => {
+  const page = daily.value
+  if (!page || page.status === 'off' || page.status === 'no_image') return null
+  const card = { id: 'daily', title: 'Daily bonuses', button: 'Daily' }
+  if (page.status !== 'running') {
+    return {
+      ...card,
+      status: 'Not working',
+      className: 'status-failed',
+      detail: page.error ?? '',
+      next: 'Dewcatcher keeps trying to start it.',
+    }
+  }
+  const accounts = page.sites.flatMap((site) => site.accounts).filter((account) => account.enabled)
+  const waiting = accounts.filter(needsDailySignIn).length
+  const failed = accounts.filter(
+    (account) => !needsDailySignIn(account) && account.last_claim?.result === 'failed',
+  ).length
+  const claiming = page.run_active || page.busy?.kind === 'claim'
+  let next = schedule.value?.cron ? 'Claimed on the same schedule as the stores.' : 'Claimed when you start it.'
+  if (!accounts.length) next = 'Add your websites and accounts.'
+  if (failed) next = `The last claim of ${plural(failed, 'account')} failed.`
+  if (waiting) next = `${plural(waiting, 'account')} ${waiting === 1 ? 'needs' : 'need'} you to sign in.`
+  return {
+    ...card,
+    status: claiming ? 'Claiming now' : 'On',
+    className: claiming ? 'status-running' : waiting || failed ? 'status-needs_auth' : 'status-succeeded',
+    detail: `${plural(accounts.length, 'account')} on ${plural(page.sites.length, 'website')}`,
+    next,
+  }
+})
 const cards = computed(() => [
   { id: 'stores', title: 'Free games', button: 'Stores', ...storesCard.value },
   { id: 'miner', title: 'Twitch and Kick drops', button: 'Miner', ...minerCard.value },
+  ...(dailyCard.value ? [dailyCard.value] : []),
 ])
+
+async function loadDaily(): Promise<void> {
+  try {
+    daily.value = await getDailyClaims()
+  } catch {
+    // The rest of the page doesn't depend on it.
+  }
+}
 
 async function load(silent = false): Promise<void> {
   if (silent) refreshing.value = true
   else loading.value = true
   error.value = null
+  // Separately, because Daily Claimer can take long to answer.
+  void loadDaily()
   try {
     const [storeList, runPage, claimPage, workerPage, sessionPage, status, plan, minerPage] = await Promise.all([
       listStores(),

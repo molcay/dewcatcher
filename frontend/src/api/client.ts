@@ -131,6 +131,63 @@ export interface Miner {
   drop_total: number
 }
 
+export interface DailyClaim {
+  id: string
+  /** claimed, already_claimed, needs_sign_in or failed. Empty while it is going on. */
+  result: string | null
+  message: string
+  started_at: string
+  ended_at: string | null
+  /** The day a scheduled claim was for. */
+  scheduled_for: string | null
+  has_screenshot: boolean
+}
+
+export interface DailyAccount {
+  id: string
+  label: string
+  enabled: boolean
+  /** never, saved, unclear or needed. */
+  sign_in: string
+  last_claim: DailyClaim | null
+}
+
+export interface DailySiteFields {
+  name: string
+  address: string
+  button_kind: 'text' | 'css'
+  button: string
+  claimed_texts: string
+  already_claimed_texts: string
+  signed_out_texts: string
+  extra_button: string
+}
+
+export interface DailySite extends DailySiteFields {
+  id: string
+  accounts: DailyAccount[]
+}
+
+export interface DailySignIn {
+  id: string
+  account_id: string
+  expires_at: string
+  status: 'starting' | 'open' | 'checking' | 'finished'
+  outcome: 'saved' | 'needed' | 'unclear' | null
+}
+
+export interface DailyClaims {
+  status: 'no_image' | 'off' | 'running' | 'unavailable' | 'failed'
+  error: string | null
+  sites: DailySite[]
+  busy: { kind: 'sign_in' | 'claim'; account_id: string } | null
+  sign_in: DailySignIn | null
+  vpn: boolean
+  /** Accounts that are next in a run that is going on. */
+  waiting: string[]
+  run_active: boolean
+}
+
 export interface TwitchCode {
   account_id: string
   user_code: string
@@ -495,6 +552,72 @@ function send<T = void>(method: string, path: string, body?: unknown): Promise<T
     method,
     body: body === undefined ? undefined : JSON.stringify(body),
   })
+}
+
+const DAILY = '/api/daily-claims'
+
+const part = encodeURIComponent
+
+export function getDailyClaims(): Promise<DailyClaims> {
+  return request<DailyClaims>(DAILY)
+}
+
+export function startDailyClaimer(): Promise<void> {
+  return send('POST', `${DAILY}/start`)
+}
+
+export function stopDailyClaimer(): Promise<void> {
+  return send('POST', `${DAILY}/stop`)
+}
+
+/** Without an id, this adds a new site. */
+export function saveDailySite(fields: DailySiteFields, siteId?: string): Promise<void> {
+  return siteId
+    ? send('PUT', `${DAILY}/sites/${part(siteId)}`, fields)
+    : send('POST', `${DAILY}/sites`, fields)
+}
+
+export function deleteDailySite(siteId: string): Promise<void> {
+  return send('DELETE', `${DAILY}/sites/${part(siteId)}`)
+}
+
+export function addDailyAccount(siteId: string, label: string): Promise<void> {
+  return send('POST', `${DAILY}/sites/${part(siteId)}/accounts`, { label })
+}
+
+export function updateDailyAccount(accountId: string, label: string, enabled: boolean): Promise<void> {
+  return send('PUT', `${DAILY}/accounts/${part(accountId)}`, { label, enabled })
+}
+
+export function deleteDailyAccount(accountId: string): Promise<void> {
+  return send('DELETE', `${DAILY}/accounts/${part(accountId)}`)
+}
+
+/** Without an account id, this claims for every account. */
+export function claimDaily(accountId?: string): Promise<void> {
+  return send('POST', accountId ? `${DAILY}/accounts/${part(accountId)}/claim` : `${DAILY}/run`)
+}
+
+export function getDailyHistory(
+  accountId: string,
+  skip: number,
+): Promise<{ claims: DailyClaim[]; more: boolean }> {
+  return request(withQuery(`${DAILY}/accounts/${part(accountId)}/claims`, { skip }))
+}
+
+export function dailyScreenshotUrl(claimId: string): string {
+  return `${DAILY}/claims/${part(claimId)}/screenshot`
+}
+
+export function startDailySignIn(
+  accountId: string,
+  size: { width: number; height: number },
+): Promise<DailySignIn> {
+  return send('POST', `${DAILY}/accounts/${part(accountId)}/sign-in`, size)
+}
+
+export function finishDailySignIn(signInId: string): Promise<void> {
+  return send('POST', `${DAILY}/sign-ins/${part(signInId)}/done`)
 }
 
 export function getMiner(): Promise<Miner> {

@@ -4,6 +4,7 @@ Dewcatcher claims free games and stream drops for you, on your own computer or s
 
 - **Free games** from 14 stores, on one schedule for all of them. When a store wants you to sign in, you do it in a browser window inside Dewcatcher.
 - **Twitch and Kick drops**, around the clock.
+- **Daily bonuses** from websites with a "Claim" button, such as forums. This is optional and needs the Daily Claimer image.
 - **Messages** through Discord, ntfy or a webhook when something is claimed, fails or needs you.
 - **One command to start, one port, and everything else in the browser.** Store passwords are encrypted, and the containers it starts can't reach Docker.
 
@@ -66,6 +67,30 @@ Dewcatcher restarts the miner if it stops, and can notify you about claimed drop
 
 The miner's data is in `data/miner`, and Dewcatcher's password for it is in `data/miner-password`. To move the data of a GrubDrops you ran yourself, stop both, copy its data folder to `data/miner` (owned by `DEWCATCHER_UID:DEWCATCHER_GID`) and put its password in `data/miner-password`.
 
+### Collecting daily bonuses
+
+Daily Claimer visits websites once a day and clicks their "Claim" button. Dewcatcher runs it in its own container, like the miner. Many websites, above all torrent trackers, ban automation, more than one account per person, or VPN use. Check their rules first: you could lose your account.
+
+1. Put its image in `.env` and run `docker compose up -d`:
+
+   ```dotenv
+   DAILY_CLAIMER_IMAGE=registry.example.com/daily-claimer:0.1
+   ```
+
+   If the registry needs a login, run `docker login` and `docker pull` on the server first. Dewcatcher uses an image that is already there.
+
+2. On **Daily**, choose **Turn on**.
+3. Add a website and an account, and choose **Sign in**. You sign in yourself in a browser window, and no password is saved.
+4. Choose **Claim now** to try it. If the result is "Failed", **History** shows a screenshot to copy the missing text from.
+
+The schedule on **Stores** also starts the daily claims, even when no store is turned on. It claims each account once a day at most. Dewcatcher sends a message when a scheduled claim fails or needs a new sign-in, and when Daily Claimer stops working.
+
+To update, change the version in `.env` and run `docker compose up -d` again. Dewcatcher then replaces the container and keeps its data, which is in `data/daily-claimer`. The saved sign-ins in it are as sensitive as passwords.
+
+To open the websites through a proxy, such as a [Gluetun](https://github.com/qdm12/gluetun-wiki) VPN container on `dewcatcher_net`, set `DAILY_CLAIMER_PROXY=http://gluetun:8888`. The browser then has no other connection, so claims fail while the VPN is down.
+
+To keep the data of a Daily Claimer you ran yourself, stop both, copy its data to `data/daily-claimer` (owned by `DEWCATCHER_UID:DEWCATCHER_GID`) and put its account in `data/daily-claimer-account` as `name:password`.
+
 ### Upgrading from a version with `config/fgc.env`
 
 Dewcatcher copies `config/fgc.env` into its own encrypted settings the next time it starts, and doesn't read the file again. **Settings → Store accounts** tells you when it can be deleted. Options that have no field of their own are kept under **Other FGC options**.
@@ -85,7 +110,7 @@ Sign-in is now on by default. If `.env` has no password, the next visit asks you
 | Forget the username and password | `docker compose exec control-plane python -m app.cli reset-account` |
 | Stop Dewcatcher | `docker compose stop` |
 
-The miner and any drop workers run in their own containers and keep running when Dewcatcher stops, so turn them off on their pages first if you want everything off. Prefer `stop` to `docker compose down`: `down` also tries to remove the network that they use.
+The miner, Daily Claimer and any drop workers run in their own containers and keep running when Dewcatcher stops, so turn them off on their pages first if you want everything off. Prefer `stop` to `docker compose down`: `down` also tries to remove the network that they use.
 
 To back up, stop Dewcatcher and copy `data/`, `.env` if you have one, and any folders you keep elsewhere. `data/settings.key` decrypts the passwords saved on the Settings page, so keep that copy private.
 
@@ -110,6 +135,7 @@ This brings over logins and, after the first run, the games FGC already claimed.
 - Login containers reuse the upstream FGC entrypoint (TurboVNC, noVNC, tini) and receive the saved FGC settings plus a fresh random `VNC_PASSWORD`; notification, scheduler, path, and control-plane variables are never forwarded.
 - Drop-worker containers attach only to `dewcatcher_net`. They get only the folders and host ports listed in `config/drop_workers.json`, which the UI can't change, and ports listen on `127.0.0.1` unless `host_ip` says otherwise. Dewcatcher doesn't give them the Docker socket. Miners that require access to the host Docker socket (for example some Kick fallback modes) will not work inside Dewcatcher by design.
 - The miner container joins only `dewcatcher_net`, publishes no port, and sees only `data/miner`. It runs as `DEWCATCHER_UID:DEWCATCHER_GID` with a read-only root filesystem, no Linux capabilities, `no-new-privileges`, and no Docker socket. Its version is pinned.
+- The Daily Claimer container has the same limits as the miner and sees only `data/daily-claimer`. Its seccomp profile is Docker's default plus the system calls that Chromium's own sandbox needs.
 - The control plane runs as `DEWCATCHER_UID:DEWCATCHER_GID` with a read-only root filesystem, a noexec/nosuid `/tmp` tmpfs, all Linux capabilities dropped, Docker init enabled, and `no-new-privileges`. Uvicorn runs with `--no-server-header`.
 - The control plane must run as a single instance: the run queue, profile locks, operator sessions, and rate-limit counters are process-local.
 
@@ -169,6 +195,8 @@ All of these are optional, and everything in `.env` is passed to Dewcatcher. For
 | `SCHEDULER_TIMEZONE` | `UTC` | Default time zone of the claim schedule. The Stores page can change it. |
 | `FGC_IMAGE` | `ghcr.io/p-adamiec/free-games-claimer-remaster:latest` | FGC image to run. |
 | `FGC_AUTO_UPDATE` | `true` | Fetch the newest `FGC_IMAGE` before each scheduled run and remove the old one. If that fails, the run uses the image already there. |
+| `DAILY_CLAIMER_IMAGE` | empty | Image of Daily Claimer. Without one, daily claims can't be turned on. |
+| `DAILY_CLAIMER_PROXY` | empty | HTTP proxy for its browser, such as `http://gluetun:8888`. |
 | `RUN_TIMEOUT_MINUTES_PER_STORE` | `30` | Stop a run after this many minutes for each store in it. |
 | `HISTORY_RETENTION_DAYS` | `90` | Delete older runs, logs, logins, and sent notifications. `0` keeps them. Claimed games are always kept. |
 | `SETTINGS_KEY_FILE` | `data/settings.key` | Key that encrypts secrets saved on the Settings page. Created on first use. |
@@ -197,7 +225,7 @@ All of these are optional, and everything in `.env` is passed to Dewcatcher. For
 
 Settings use `pydantic-settings` and can be overridden with environment variables (or a local `.env`):
 
-`APP_NAME`, `VERSION`, `DATA_DIR`, `LOGS_DIR`, `DATABASE_PATH`, `STATIC_DIR`, `FGC_ENV_FILE`, `FGC_IMAGE`, `FGC_CONTAINER_PREFIX`, `HOST_FGC_DATA_PATH`, `DEWCATCHER_NET_NAME`, `FGC_VNC_LOGIN_TIMEOUT` (default `15`), `FGC_LOGIN_READY_TIMEOUT_SECONDS` (default `20`), `AUTH_SESSION_TTL_SECONDS` (default `1800`, interactive store-login session TTL), `AUTH_SESSION_REAP_INTERVAL_SECONDS` (default `15`), `AUTH_SESSION_CLOSE_TIMEOUT_SECONDS` (default `10`), `VNC_CONNECT_TIMEOUT_SECONDS` (default `10`), `DROP_WORKERS_FILE` (default `config/drop_workers.json`), `DROP_WORKER_CONTAINER_PREFIX` (default `dewcatcher-drop`), `MINER_IMAGE` (default `ghcr.io/grubdrops/grubdrops:v2.6.0`), `MINER_CONTAINER_NAME` (default `dewcatcher-miner`), `NOTIFICATIONS_ENABLED` (default `true`), `NTFY_URL` (default `https://ntfy.sh`), `NTFY_TOPIC`, `NTFY_TOKEN`, `NTFY_TOKEN_FILE`, `DISCORD_WEBHOOK_URL`, `DISCORD_WEBHOOK_URL_FILE`, `WEBHOOK_URL`, `WEBHOOK_TOKEN`, `WEBHOOK_TOKEN_FILE`, `NOTIFICATION_TIMEOUT_SECONDS` (default `10`), `PUBLIC_URL` (default `http://127.0.0.1:8080`), `SCHEDULER_ENABLED` (default `true`), `SCHEDULER_TIMEZONE`, `CLAIM_SCHEDULE` (default `0 9 * * *`, until a schedule is saved), `FGC_AUTO_UPDATE`, `RUN_TIMEOUT_MINUTES_PER_STORE`, `HISTORY_RETENTION_DAYS`, `RECONCILE_ON_STARTUP` (default `true`), `DOCKER_API_VERSION` (default `1.44`), `DOCKER_TIMEOUT_SECONDS` (default `30`), `SSE_KEEPALIVE_SECONDS` (default `15`), and `DOCKER_HOST`.
+`APP_NAME`, `VERSION`, `DATA_DIR`, `LOGS_DIR`, `DATABASE_PATH`, `STATIC_DIR`, `FGC_ENV_FILE`, `FGC_IMAGE`, `FGC_CONTAINER_PREFIX`, `HOST_FGC_DATA_PATH`, `DEWCATCHER_NET_NAME`, `FGC_VNC_LOGIN_TIMEOUT` (default `15`), `FGC_LOGIN_READY_TIMEOUT_SECONDS` (default `20`), `AUTH_SESSION_TTL_SECONDS` (default `1800`, interactive store-login session TTL), `AUTH_SESSION_REAP_INTERVAL_SECONDS` (default `15`), `AUTH_SESSION_CLOSE_TIMEOUT_SECONDS` (default `10`), `VNC_CONNECT_TIMEOUT_SECONDS` (default `10`), `DROP_WORKERS_FILE` (default `config/drop_workers.json`), `DROP_WORKER_CONTAINER_PREFIX` (default `dewcatcher-drop`), `MINER_IMAGE` (default `ghcr.io/grubdrops/grubdrops:v2.6.0`), `MINER_CONTAINER_NAME` (default `dewcatcher-miner`), `DAILY_CLAIMER_CONTAINER_NAME` (default `dewcatcher-daily-claimer`), `NOTIFICATIONS_ENABLED` (default `true`), `NTFY_URL` (default `https://ntfy.sh`), `NTFY_TOPIC`, `NTFY_TOKEN`, `NTFY_TOKEN_FILE`, `DISCORD_WEBHOOK_URL`, `DISCORD_WEBHOOK_URL_FILE`, `WEBHOOK_URL`, `WEBHOOK_TOKEN`, `WEBHOOK_TOKEN_FILE`, `NOTIFICATION_TIMEOUT_SECONDS` (default `10`), `PUBLIC_URL` (default `http://127.0.0.1:8080`), `SCHEDULER_ENABLED` (default `true`), `SCHEDULER_TIMEZONE`, `CLAIM_SCHEDULE` (default `0 9 * * *`, until a schedule is saved), `FGC_AUTO_UPDATE`, `RUN_TIMEOUT_MINUTES_PER_STORE`, `HISTORY_RETENTION_DAYS`, `RECONCILE_ON_STARTUP` (default `true`), `DOCKER_API_VERSION` (default `1.44`), `DOCKER_TIMEOUT_SECONDS` (default `30`), `SSE_KEEPALIVE_SECONDS` (default `15`), and `DOCKER_HOST`.
 
 Operator-authentication and hardening settings: `AUTH_ENABLED` (default `true`), `AUTH_USERNAME` (default `admin`), `AUTH_PASSWORD`, `AUTH_PASSWORD_FILE`, `AUTH_PASSWORD_HASH`, `AUTH_PASSWORD_HASH_FILE`, `AUTH_API_TOKEN`, `AUTH_API_TOKEN_FILE`, `AUTH_OPERATOR_SESSION_TTL_SECONDS` (default `43200`), `AUTH_COOKIE_SECURE` (default `false`), `AUTH_LOGIN_RATE_LIMIT_ATTEMPTS` (default `5`), `AUTH_LOGIN_RATE_LIMIT_WINDOW_SECONDS` (default `300`), `RATE_LIMIT_ENABLED` (default `true`), `RATE_LIMIT_REQUESTS` (default `300`), `RATE_LIMIT_WINDOW_SECONDS` (default `60`), and `ALLOWED_HOSTS` (default `*`). `AUTH_OPERATOR_SESSION_TTL_SECONDS` controls browser operator sessions; `AUTH_SESSION_TTL_SECONDS` controls FGC interactive login containers.
 

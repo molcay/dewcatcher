@@ -397,6 +397,11 @@ h2 {
   margin-bottom: 0.35rem;
 }
 
+.empty-panel p + p,
+.empty-panel .chip-row {
+  margin-top: 0.75rem;
+}
+
 .empty-panel p {
   max-width: 65ch;
 }
@@ -414,6 +419,11 @@ h2 {
   justify-content: space-between;
   gap: 1rem;
   padding: 0.9rem 1rem 0.7rem;
+}
+
+.panel-header:has(.row-actions) {
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
 }
 
 .panel-subtitle {
@@ -540,6 +550,10 @@ button.compact-row:focus-visible {
   background: var(--paper);
   line-height: 1.2;
   white-space: nowrap;
+}
+
+a.button {
+  text-decoration: none;
 }
 
 .button:hover:not(:disabled) {
@@ -772,7 +786,7 @@ button.compact-row:focus-visible {
   white-space: nowrap;
 }
 
-.row-actions {
+td .row-actions {
   flex-wrap: nowrap;
 }
 
@@ -1000,6 +1014,45 @@ button.compact-row:focus-visible {
   font-family: var(--mono);
   font-size: 2rem;
   letter-spacing: 0.12em;
+}
+
+/* Daily claims */
+
+.daily-form {
+  align-items: stretch;
+}
+
+.daily-form label,
+.daily-form fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.daily-form .checkbox-label {
+  flex-direction: row;
+}
+
+.daily-form .input {
+  width: 100%;
+}
+
+.daily-screenshot {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--rule);
+}
+
+.daily-typing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  padding: 0.5rem 1rem;
+  border-top: 1px solid var(--rule);
 }
 
 /* Dialogs */

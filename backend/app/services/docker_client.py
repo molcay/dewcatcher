@@ -81,6 +81,8 @@ class DockerBackend(Protocol):
         extra_mounts: Sequence[BindMount] = (),
         ports: Sequence[PublishedPort] = (),
         run_as: str | None = None,
+        tmpfs: dict[str, str] | None = None,
+        seccomp_profile: str | None = None,
     ) -> str: ...
 
     def start_container(self, container_id: str) -> None: ...
@@ -282,6 +284,8 @@ class DockerManager:
         extra_mounts: Sequence[BindMount] = (),
         ports: Sequence[PublishedPort] = (),
         run_as: str | None = None,
+        tmpfs: dict[str, str] | None = None,
+        seccomp_profile: str | None = None,
     ) -> str:
         client = self._client_or_raise()
         uses_extended_options = (
@@ -293,6 +297,8 @@ class DockerManager:
             or bool(extra_mounts)
             or bool(ports)
             or run_as is not None
+            or bool(tmpfs)
+            or seccomp_profile is not None
         )
         if not uses_extended_options:
             # Keep the high-level helper for plain FGC run containers. It does not
@@ -343,6 +349,11 @@ class DockerManager:
                 security_opt=["no-new-privileges:true"],
                 restart_policy={"Name": "unless-stopped"},
             )
+        if tmpfs:
+            host_config_kwargs["tmpfs"] = tmpfs
+        if seccomp_profile is not None:
+            # Docker wants the contents of the profile here, not a path.
+            host_config_kwargs.setdefault("security_opt", []).append(f"seccomp={seccomp_profile}")
         try:
             host_config = client.api.create_host_config(**host_config_kwargs)
             networking_config = client.api.create_networking_config(

@@ -104,6 +104,9 @@ SCHEDULE_FIELDS = _by_key(
 MINER_FIELDS = _by_key((SettingField("miner_enabled", "Drops miner", "bool"),))
 
 
+DAILY_CLAIMER_FIELDS = _by_key((SettingField("daily_claimer_enabled", "Daily claims", "bool"),))
+
+
 def _account(
     prefix: str,
     *,
@@ -209,7 +212,7 @@ FGC_SECTIONS: tuple[SettingSection, ...] = (
 FGC_FIELDS = _by_key(tuple(field for section in FGC_SECTIONS for field in section.fields))
 _FGC_TITLES = {field.key: section.title for section in FGC_SECTIONS for field in section.fields}
 # Fields that replace an attribute of Settings.
-_APP_FIELDS = NOTIFICATION_FIELDS | SCHEDULE_FIELDS | MINER_FIELDS
+_APP_FIELDS = NOTIFICATION_FIELDS | SCHEDULE_FIELDS | MINER_FIELDS | DAILY_CLAIMER_FIELDS
 # Set once config/fgc.env has been copied into the saved settings and is no longer read.
 _IMPORT_FIELDS = _by_key((SettingField("fgc_env_imported", "Imported fgc.env", "bool"),))
 ALL_FIELDS = _APP_FIELDS | FGC_FIELDS | _IMPORT_FIELDS

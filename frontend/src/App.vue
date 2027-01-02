@@ -18,6 +18,7 @@ import RunLogModal from './components/RunLogModal.vue'
 import ToastHost from './components/ToastHost.vue'
 import { useToasts } from './composables/useToasts'
 import ClaimsView from './views/ClaimsView.vue'
+import DailyView from './views/DailyView.vue'
 import DashboardView from './views/DashboardView.vue'
 import DropWorkersView from './views/DropWorkersView.vue'
 import MinerView from './views/MinerView.vue'
@@ -31,6 +32,7 @@ type ViewId =
   | 'runs'
   | 'claims'
   | 'miner'
+  | 'daily'
   | 'drop-workers'
   | 'settings'
 
@@ -43,6 +45,7 @@ const navItems: NavItem[] = [
   { id: 'dashboard', label: 'Overview' },
   { id: 'stores', label: 'Stores' },
   { id: 'miner', label: 'Miner' },
+  { id: 'daily', label: 'Daily' },
   { id: 'runs', label: 'Runs' },
   { id: 'claims', label: 'Claims' },
   { id: 'drop-workers', label: 'Drop workers' },
@@ -382,6 +385,11 @@ onBeforeUnmount(() => {
         @open-run="openRun"
       />
       <MinerView v-else-if="activeView === 'miner'" :refresh-token="refreshToken" />
+      <DailyView
+        v-else-if="activeView === 'daily'"
+        :refresh-token="refreshToken"
+        @navigate="navigate"
+      />
       <DropWorkersView
         v-else-if="activeView === 'drop-workers'"
         :refresh-token="refreshToken"

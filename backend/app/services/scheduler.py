@@ -10,6 +10,7 @@ from apscheduler.triggers.interval import IntervalTrigger
 
 from app.config import Settings
 from app.db import Database
+from app.services.daily_claimer import DailyClaimer
 from app.services.fgc_runner import FgcRunner
 from app.services.housekeeping import delete_old_history
 from app.services.locks import StoreBusyError
@@ -22,14 +23,20 @@ CLAIM_JOB_ID = "claims"
 
 
 class SchedulerService:
-    """Runs every enabled store on one shared schedule, and cleans up once a day."""
+    """Starts every enabled store and the daily claims on one schedule, and cleans up."""
 
     def __init__(
-        self, *, settings: Callable[[], Settings], db: Database, runner: FgcRunner
+        self,
+        *,
+        settings: Callable[[], Settings],
+        db: Database,
+        runner: FgcRunner,
+        daily_claimer: DailyClaimer,
     ) -> None:
         self._settings_source = settings
         self._db = db
         self._runner = runner
+        self._daily_claimer = daily_claimer
         self._scheduler: AsyncIOScheduler | None = None
         if settings().scheduler_enabled:
             self._scheduler = AsyncIOScheduler()
@@ -91,6 +98,7 @@ class SchedulerService:
         )
 
     async def _run_scheduled(self) -> None:
+        self._daily_claimer.start_scheduled()
         store_ids = [store["id"] for store in await list_stores(self._db) if store["enabled"]]
         if not store_ids:
             logger.info("Scheduled run skipped: no store is turned on")

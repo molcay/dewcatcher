@@ -21,6 +21,7 @@ from app.services.app_settings import (
 )
 from app.services.auth import AuthService
 from app.services.auth_sessions import AuthSessionService
+from app.services.daily_claimer import DailyClaimer
 from app.services.docker_client import DockerBackend, DockerManager
 from app.services.drop_workers import DropWorkerService
 from app.services.fgc_runner import FgcRunner
@@ -55,6 +56,7 @@ def create_app(
     vnc_connector: UpstreamConnector | None = None,
     notification_transport: httpx.AsyncBaseTransport | None = None,
     miner_transport: httpx.AsyncBaseTransport | None = None,
+    daily_claimer_transport: httpx.AsyncBaseTransport | None = None,
 ) -> FastAPI:
     app_settings = settings or get_settings()
 
@@ -139,10 +141,19 @@ def create_app(
             docker=backend,
             connector=vnc_connector,
         )
+        daily_claimer = DailyClaimer(
+            settings=app_settings,
+            app_settings=saved_settings,
+            db=db,
+            docker=backend,
+            notifier=notifier,
+            transport=daily_claimer_transport,
+        )
         scheduler = SchedulerService(
             settings=lambda: saved_settings.effective,
             db=db,
             runner=runner,
+            daily_claimer=daily_claimer,
         )
 
         app.state.settings = app_settings
@@ -157,6 +168,7 @@ def create_app(
         app.state.drop_workers = drop_workers
         app.state.miner = miner
         app.state.miner_monitor = miner_monitor
+        app.state.daily_claimer = daily_claimer
         app.state.vnc_proxy = vnc_proxy
         app.state.scheduler = scheduler
         app.state.notifier = notifier
@@ -170,6 +182,7 @@ def create_app(
         await scheduler.start()
         if app_settings.reconcile_on_startup:
             miner_monitor.start()
+            await daily_claimer.start_checks()
         _warn_on_loose_secret_permissions(app_settings.fgc_env_file, "FGC env file")
         _warn_on_loose_secret_permissions(
             app_settings.drop_workers_file,
@@ -232,6 +245,7 @@ def create_app(
             await miner_monitor.stop()
             await miner.close()
             await scheduler.shutdown()
+            await daily_claimer.shutdown()
             await auth_sessions.shutdown()
             await runner.shutdown()
             logger.info("%s stopped", app_settings.app_name)

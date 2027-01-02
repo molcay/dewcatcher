@@ -6,11 +6,11 @@ import asyncio
 import logging
 from typing import Any
 
-from app.db import Database, utc_now_iso
+from app.db import Database
 from app.services.docker_client import DockerError
 from app.services.drop_workers import DropWorkerService
 from app.services.miner import MinerError, MinerService
-from app.services.notifications import NotificationService
+from app.services.notifications import NotificationService, shorten
 
 logger = logging.getLogger(__name__)
 
@@ -108,30 +108,16 @@ class MinerMonitor:
         logins = [_line(item) for item in new if item["kind"] in _LOGIN_KINDS]
         if drops:
             title = f"Claimed {len(drops)} drop{'s' if len(drops) != 1 else ''}"
-            await self._notify("drops", title, _shorten(drops))
+            await self._notify("drops", title, shorten(drops))
         if logins:
-            await self._notify("miner_login", "Drops miner needs you", _shorten(logins))
+            await self._notify("miner_login", "Drops miner needs you", shorten(logins))
 
     async def _read_last_seen(self) -> int | None:
-        async with self._db.connect() as conn:
-            cursor = await conn.execute(
-                "SELECT value FROM app_settings WHERE key = ?", (_LAST_SEEN_KEY,)
-            )
-            row = await cursor.fetchone()
-        return int(row["value"]) if row is not None else None
+        value = await self._db.read_state(_LAST_SEEN_KEY)
+        return int(value) if value is not None else None
 
     async def _save_last_seen(self, value: int) -> None:
-        async with self._db.connect() as conn:
-            await conn.execute(
-                """
-                INSERT INTO app_settings (key, value, encrypted, updated_at)
-                VALUES (?, ?, 0, ?)
-                ON CONFLICT (key) DO UPDATE SET
-                    value = excluded.value, updated_at = excluded.updated_at
-                """,
-                (_LAST_SEEN_KEY, str(value), utc_now_iso()),
-            )
-            await conn.commit()
+        await self._db.save_state(_LAST_SEEN_KEY, str(value))
 
     async def check_workers(self) -> None:
         """Tell about drop workers from the config file that stopped unexpectedly."""
@@ -156,8 +142,3 @@ def _line(item: dict[str, Any]) -> str:
         return f"{text}: {item['link']}" if item["link"] else text
     name = item["title"] or "Reward"
     return f"• {name} ({item['game']})" if item["game"] else f"• {name}"
-
-
-def _shorten(lines: list[str], limit: int = 20) -> str:
-    rest = len(lines) - limit
-    return "\n".join(lines[:limit] + ([f"…and {rest} more"] if rest > 0 else []))

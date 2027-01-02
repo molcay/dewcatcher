@@ -108,6 +108,8 @@ class FakeDocker:
         extra_mounts: Sequence[BindMount] = (),
         ports: Sequence[PublishedPort] = (),
         run_as: str | None = None,
+        tmpfs: dict[str, str] | None = None,
+        seccomp_profile: str | None = None,
     ) -> str:
         if self.create_error is not None:
             raise self.create_error
@@ -131,6 +133,8 @@ class FakeDocker:
                 "extra_mounts": list(extra_mounts),
                 "ports": list(ports),
                 "run_as": run_as,
+                "tmpfs": tmpfs,
+                "seccomp_profile": seccomp_profile,
             }
         )
         self.containers[container_id] = {
