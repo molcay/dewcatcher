@@ -5,9 +5,9 @@ services:
   caddy:
     image: caddy:2
     restart: unless-stopped
-    command: caddy reverse-proxy --from ${DOMAIN:?Set DOMAIN in .env} --to control-plane:8080
+    command: caddy reverse-proxy --from ${DOMAIN:?Set DOMAIN in .env} --to dewcatcher:8080
     depends_on:
-      - control-plane
+      - dewcatcher
     ports:
       - "80:80"
       - "443:443"
@@ -23,7 +23,7 @@ services:
     security_opt:
       - no-new-privileges:true
 
-  control-plane:
+  dewcatcher:
     environment:
       AUTH_COOKIE_SECURE: "true"
       PUBLIC_URL: https://${DOMAIN}

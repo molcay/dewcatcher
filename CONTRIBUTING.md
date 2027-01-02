@@ -2,7 +2,7 @@
 
 Bug reports, fixes and new ideas are welcome. For anything bigger than a small fix, please open an issue first, so nobody does work that doesn't fit.
 
-- **Bug reports:** say what you did, what you expected and what happened, and add the output of `docker compose logs control-plane`. Remove account names, addresses and anything else private first.
+- **Bug reports:** say what you did, what you expected and what happened, and add the output of `docker compose logs dewcatcher`. Remove account names, addresses and anything else private first.
 - **A store stopped working:** the claiming itself is done by [FGC](https://github.com/P-Adamiec/Free-Games-Claimer-Remaster), and watching streams by [GrubDrops](https://github.com/grubdrops/grubdrops). If their own log shows the problem, it's best reported there.
 - **Pull requests:** keep each one to a single change, add a test for it, and make sure the checks below pass. GitHub runs the same ones.
 - **Never use real accounts in tests**, and never commit anything from `data/`, `.env` or `config/`.
@@ -14,7 +14,7 @@ By contributing you agree that your work is published under the [AGPL-3.0](LICEN
 ```text
 .
 ├── Dockerfile                 # Multi-stage frontend + backend image
-├── docker-compose.yml         # control-plane + restricted docker-socket-proxy
+├── docker-compose.yml         # dewcatcher + restricted docker-socket-proxy
 ├── docker-compose.https.yml   # optional Caddy in front of it
 ├── .env.example               # optional settings
 ├── config/drop_workers.json.example  # drop-worker configuration template

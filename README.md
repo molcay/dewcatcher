@@ -25,23 +25,25 @@ You need Docker with Compose 2.24 or newer.
 
    On Linux, if `id -u` prints something other than `1000`, first copy `.env.example` to `.env` and set `DEWCATCHER_UID` and `DEWCATCHER_GID` in it.
 
-2. **Open `http://127.0.0.1:8080`** and choose a username and password. Do this right away: whoever opens Dewcatcher first creates the account.
+2. **Open `http://your-server:8080`**, with your server's local IP address (`127.0.0.1` on the same computer), and choose a username and password. Do this right away: whoever opens Dewcatcher first creates the account.
 
-   Dewcatcher only listens on the machine it runs on. To reach it from another computer, use an SSH tunnel and open the same address there:
+   Every device that can reach the server can open this page, and the connection isn't encrypted. To allow only the server itself, change `"8080:8080"` to `"127.0.0.1:8080:8080"` in `docker-compose.yml`. From another computer, you then open an SSH tunnel and visit `http://127.0.0.1:8080`:
 
    ```sh
    ssh -L 8080:127.0.0.1:8080 your-server
    ```
 
+   Do this on a server with a public address. Docker's published ports can bypass host firewalls such as `ufw`.
+
 3. **Set up your stores.** On **Stores**, sign in to each store you want and turn it on, then choose when they run. Notifications and optional store accounts are on **Settings**. All stores start turned off.
 
-If the page doesn't open, run `docker compose logs control-plane`. The first run downloads the FGC image, which is over 1 GB.
+If the page doesn't open, run `docker compose logs dewcatcher`. The first run downloads the FGC image, which is over 1 GB.
 
 ### Opening Dewcatcher from anywhere
 
 The SSH tunnel above is the safest way. A private network such as Tailscale or WireGuard is also a good one. If you want a normal web address instead, Dewcatcher can serve itself over HTTPS with [Caddy](https://caddyserver.com):
 
-1. Start Dewcatcher as above and **create your account first**, on the server or through the tunnel. Dewcatcher refuses to create it from a public address, where a stranger could be faster.
+1. Start Dewcatcher as above and **create your account first**, on your own network or through the tunnel. Dewcatcher refuses to create it from a public address, where a stranger could be faster.
 2. Point a domain at your server, and open ports 80 and 443 in its firewall.
 3. Add this to `.env`, with your own domain:
 
@@ -54,7 +56,7 @@ The SSH tunnel above is the safest way. A private network such as Tailscale or W
 
 Use a long, unique password: the sign-in page is then open to everyone.
 
-If you already run a reverse proxy, point it at `127.0.0.1:8080` with WebSockets allowed, and set `AUTH_COOKIE_SECURE=true` and `PUBLIC_URL` in `.env`. Set `FORWARDED_ALLOW_IPS` to the address the proxy connects from, so sign-in limits apply to each visitor and not to the proxy.
+If you already run a reverse proxy, point it at port 8080 with WebSockets allowed, and set `AUTH_COOKIE_SECURE=true` and `PUBLIC_URL` in `.env`. Set `FORWARDED_ALLOW_IPS` to the address the proxy connects from, so sign-in limits apply to each visitor and not to the proxy.
 
 ### Mining Twitch and Kick drops
 
@@ -99,15 +101,23 @@ Sign-in is now on by default. If `.env` has no password, the next visit asks you
 
 `config/drop_workers.json` still works for other Twitch and Kick miners, which most people don't need now that there is a **Miner** page. See [Drop-worker configuration](#drop-worker-configuration-configdrop_workersjson).
 
+### Upgrading from a version with the `control-plane` service
+
+The service is now called `dewcatcher`. The old container still uses port 8080, so remove it while you update:
+
+```sh
+docker compose up -d --build --remove-orphans
+```
+
 ### Everyday commands
 
 | Task | Command |
 | --- | --- |
-| Follow the log | `docker compose logs -f control-plane` |
+| Follow the log | `docker compose logs -f dewcatcher` |
 | Apply changes to `.env` | `docker compose up -d` |
-| Apply changes to `config/drop_workers.json` | `docker compose restart control-plane` |
+| Apply changes to `config/drop_workers.json` | `docker compose restart dewcatcher` |
 | Update after pulling new code | `docker compose up -d --build` |
-| Forget the username and password | `docker compose exec control-plane python -m app.cli reset-account` |
+| Forget the username and password | `docker compose exec dewcatcher python -m app.cli reset-account` |
 | Stop Dewcatcher | `docker compose stop` |
 
 The miner, Daily Claimer and any drop workers run in their own containers and keep running when Dewcatcher stops, so turn them off on their pages first if you want everything off. Prefer `stop` to `docker compose down`: `down` also tries to remove the network that they use.
@@ -129,10 +139,10 @@ This brings over logins and, after the first run, the games FGC already claimed.
 ### Docker security model
 
 - `socket-proxy` uses `tecnativa/docker-socket-proxy` with only `CONTAINERS`, `IMAGES`, `POST`, and `NETWORKS` enabled. All other API areas are explicitly denied, and the proxy publishes no host port.
-- `docker_proxy` is an internal bridge network shared only by `control-plane` and `socket-proxy`. Workers and login containers attach only to `dewcatcher_net`, so they cannot reach the Docker API.
-- The control plane listens on `127.0.0.1:8080` on the host.
+- `docker_proxy` is an internal bridge network shared only by `dewcatcher` and `socket-proxy`. Workers and login containers attach only to `dewcatcher_net`, so they cannot reach the Docker API.
+- Dewcatcher listens on port 8080 on every network address of the host, without HTTPS.
 - FGC run containers and login containers expose no host ports and join `dewcatcher_net` only. Interactive login is reached exclusively through the FastAPI VNC WebSocket proxy.
-- Login containers reuse the upstream FGC entrypoint (TurboVNC, noVNC, tini) and receive the saved FGC settings plus a fresh random `VNC_PASSWORD`; notification, scheduler, path, and control-plane variables are never forwarded.
+- Login containers reuse the upstream FGC entrypoint (TurboVNC, noVNC, tini) and receive the saved FGC settings plus a fresh random `VNC_PASSWORD`; notification, scheduler, path, and Dewcatcher variables are never forwarded.
 - Drop-worker containers attach only to `dewcatcher_net`. They get only the folders and host ports listed in `config/drop_workers.json`, which the UI can't change, and ports listen on `127.0.0.1` unless `host_ip` says otherwise. Dewcatcher doesn't give them the Docker socket. Miners that require access to the host Docker socket (for example some Kick fallback modes) will not work inside Dewcatcher by design.
 - The miner container joins only `dewcatcher_net`, publishes no port, and sees only `data/miner`. It runs as `DEWCATCHER_UID:DEWCATCHER_GID` with a read-only root filesystem, no Linux capabilities, `no-new-privileges`, and no Docker socket. Its version is pinned.
 - The Daily Claimer container has the same limits as the miner and sees only `data/daily-claimer`. Its seccomp profile is Docker's default plus the system calls that Chromium's own sandbox needs.
@@ -143,7 +153,7 @@ This brings over logins and, after the first run, the games FGC already claimed.
 
 Sign-in is on by default. The first visit creates the one account, and until then every other request is refused. The password is stored as a salted scrypt hash. Change it under **Settings → Sign-in**, which also signs out every other browser.
 
-If you forget it, run `docker compose exec control-plane python -m app.cli reset-account` and open Dewcatcher right away to create a new account. Nothing else is lost.
+If you forget it, run `docker compose exec dewcatcher python -m app.cli reset-account` and open Dewcatcher right away to create a new account. Nothing else is lost.
 
 `/api/*` (except health and the sign-in calls), `/docs`, `/redoc`, `/openapi.json` and the login windows need sign-in. The static page itself doesn't, so the browser can show the form.
 
@@ -191,7 +201,7 @@ All of these are optional, and everything in `.env` is passed to Dewcatcher. For
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `HOST_FGC_DATA_PATH` | `./data/fgc` | Absolute host path bind-mounted to `/fgc/data` in FGC containers. |
-| `DEWCATCHER_UID` / `DEWCATCHER_GID` | `1000` / `1000` | UID/GID used by the control-plane container for `./data` and `./logs`. |
+| `DEWCATCHER_UID` / `DEWCATCHER_GID` | `1000` / `1000` | UID/GID used by the Dewcatcher container for `./data` and `./logs`. |
 | `SCHEDULER_TIMEZONE` | `UTC` | Default time zone of the claim schedule. The Stores page can change it. |
 | `FGC_IMAGE` | `ghcr.io/p-adamiec/free-games-claimer-remaster:latest` | FGC image to run. |
 | `FGC_AUTO_UPDATE` | `true` | Fetch the newest `FGC_IMAGE` before each scheduled run and remove the old one. If that fails, the run uses the image already there. |
@@ -329,7 +339,7 @@ This image's web page has no password by default. To open it from another comput
 
 ## Notifications
 
-Notifications are configured on the **Settings** page or through control-plane environment variables; they are never forwarded to FGC, login, or drop-worker containers.
+Notifications are configured on the **Settings** page or through Dewcatcher environment variables; they are never forwarded to FGC, login, or drop-worker containers.
 
 ### Settings page
 
@@ -365,7 +375,7 @@ Delivery behavior:
 - Each channel is attempted independently; a failure on one channel is recorded and does not stop other channels or affect the run.
 - Every attempt is persisted in `notification_deliveries` with `sent`/`failed` status, optional error, event, channel, store, run, title, message, and timestamp.
 - Notifications are dispatched after the run is finalized and its browser profiles are released, so a slow notification endpoint can't block a new run of the same stores.
-- Cancelled runs, and runs interrupted by a control-plane shutdown, do not send failure notifications.
+- Cancelled runs, and runs interrupted by a Dewcatcher shutdown, do not send failure notifications.
 - Setting `NOTIFICATIONS_ENABLED=false` makes all event dispatch a no-op and disables test sends with `400`. With no configured channels, test sends also return `400`.
 - `PUBLIC_URL` is used to build links back to the relevant UI view (`?view=claims&store=…`, `?view=runs&run=…`, or `?login=…` for interactive login).
 - `NTFY_TOKEN`, `DISCORD_WEBHOOK_URL`, and `WEBHOOK_TOKEN` may be supplied inline or via `NTFY_TOKEN_FILE`, `DISCORD_WEBHOOK_URL_FILE`, and `WEBHOOK_TOKEN_FILE`; secret files override inline values and are read only at startup.
